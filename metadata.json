@@ -1,0 +1,8 @@
+{
+  "name": "SEES Gear Planner",
+  "description": "Interactive Persona 3 Reload equipment upgrade planner, Mayoido Antiques crafting solver, inventory manager, and SEES party loadout optimizer.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

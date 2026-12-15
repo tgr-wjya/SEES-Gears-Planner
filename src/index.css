@@ -1,0 +1,147 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-abyss: #050B18;
+  --color-midnight: #09152B;
+  --color-deep-navy: #0F2244;
+  --color-cobalt: #15429E;
+  --color-persona-cyan: #00D8FF;
+  --color-persona-sky: #29B6F6;
+  --color-ice: #8FB3D9;
+  --color-crisp: #F8FAFC;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #050B18;
+    color: #F8FAFC;
+    color-scheme: dark;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  /* Crisp P3R electric cyan focus ring */
+  *:focus-visible {
+    outline: 2px solid #00D8FF;
+    outline-offset: 2px;
+  }
+}
+
+/* Signature P3R diagonal cuts & skew utilities */
+.p3r-skew {
+  transform: skewX(-8deg);
+}
+.p3r-unskew {
+  transform: skewX(8deg);
+}
+
+.p3r-clip-corner {
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%);
+}
+
+.p3r-clip-slash {
+  clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%);
+}
+
+.p3r-clip-tab {
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%);
+}
+
+/* Subtle Tartarus-moon / aquatic caustic atmospheric backdrop (zero main-thread repaint) */
+.p3r-water-hero {
+  position: relative;
+  overflow: hidden;
+  background-color: #09152B;
+  background-image:
+    radial-gradient(52% 130% at 92% -10%, rgba(0, 216, 255, 0.2) 0%, rgba(21, 66, 158, 0.12) 44%, transparent 74%),
+    radial-gradient(40% 90% at 12% 110%, rgba(41, 182, 246, 0.1) 0%, transparent 65%),
+    linear-gradient(125deg, rgba(21, 66, 158, 0.26) 0%, rgba(9, 21, 43, 0.94) 50%, rgba(5, 11, 24, 0.98) 100%);
+}
+
+.p3r-water-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 0%,
+    rgba(0, 216, 255, 0.05) 38%,
+    rgba(0, 216, 255, 0.09) 42%,
+    transparent 48%
+  );
+  pointer-events: none;
+}
+
+.p3r-water-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+@keyframes p3rPanelReveal {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.p3r-reveal {
+  animation: p3rPanelReveal 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes p3rDrawerIn {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.p3r-drawer-in {
+  animation: p3rDrawerIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Strict tabular alignment helper */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle custom dark scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #050B18;
+}
+::-webkit-scrollbar-thumb {
+  background: #1B3566;
+  border-radius: 2px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #29B6F6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p3r-water-hero,
+  .p3r-reveal,
+  .p3r-drawer-in {
+    animation: none !important;
+  }
+}

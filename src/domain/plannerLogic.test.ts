@@ -1,0 +1,247 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createSeedState } from './seedData';
+import {
+  clampYen,
+  compareGearForMember,
+  equipGearForMember,
+  executeCraftAndOwn,
+  getEligibleMembers,
+  getMemberTotals,
+  isMemberEligibleForGear,
+  normalizeEffect,
+  parseAndValidateImport,
+  serializePlannerState,
+  setMemberPlanStatus,
+  solveCraftability,
+  solveMaxAdditionalSimultaneous,
+  toggleReserveGear,
+} from './plannerLogic';
+import { GearItem } from './types';
+
+test('Fuuka can never equip any Weapon even if explicitly listed in memberIds', () => {
+  const state = createSeedState();
+  const fuuka = state.members.find((m) => m.id === 'fuuka')!;
+  const hackedWeapon: GearItem = {
+    id: 'test-weapon',
+    name: 'Test Blade',
+    slot: 'Weapon',
+    source: 'Equipped Baseline',
+    memberIds: ['mc', 'fuuka'],
+    atk: 200,
+    acc: 95,
+    owned: true,
+  };
+
+  assert.equal(isMemberEligibleForGear(fuuka, hackedWeapon), false);
+  const eligibleIds = getEligibleMembers(state.members, hackedWeapon).map((m) => m.id);
+  assert.deepEqual(eligibleIds, ['mc']);
+
+  // Fuuka CAN equip Female / All Humans / All armor, footwear, and any accessory
+  const armor = state.gear.find((g) => g.id === 'may-armor-of-light')!;
+  const accessory = state.gear.find((g) => g.id === 'may-barbaric-bracers')!;
+  assert.equal(isMemberEligibleForGear(fuuka, armor), true);
+  assert.equal(isMemberEligibleForGear(fuuka, accessory), true);
+});
+
+test('Armor and Footwear restrictions resolve accurately across human, gender, Aigis, and Koromaru', () => {
+  const state = createSeedState();
+
+  const maleArmor = state.gear.find((g) => g.id === 'pol-titanium-plate')!;
+  assert.deepEqual(
+    getEligibleMembers(state.members, maleArmor).map((m) => m.id),
+    ['mc', 'junpei', 'akihiko', 'ken']
+  );
+
+  const femaleShoes = state.gear.find((g) => g.id === 'may-swan-legs')!;
+  assert.deepEqual(
+    getEligibleMembers(state.members, femaleShoes).map((m) => m.id),
+    ['yukari', 'mitsuru', 'fuuka']
+  );
+
+  const aigisArmor = state.gear.find((g) => g.id === 'may-soul-of-athena')!;
+  assert.deepEqual(
+    getEligibleMembers(state.members, aigisArmor).map((m) => m.id),
+    ['aigis']
+  );
+
+  const koroArmor = state.gear.find((g) => g.id === 'may-aura-dog-suit')!;
+  assert.deepEqual(
+    getEligibleMembers(state.members, koroArmor).map((m) => m.id),
+    ['koromaru']
+  );
+
+  const allHumans = state.gear.find((g) => g.id === 'may-armor-of-light')!;
+  assert.deepEqual(
+    getEligibleMembers(state.members, allHumans).map((m) => m.id),
+    ['mc', 'yukari', 'junpei', 'akihiko', 'mitsuru', 'ken', 'fuuka']
+  );
+});
+
+test('Data hygiene normalizes dash effects to null and clamps Yen budget', () => {
+  assert.equal(normalizeEffect('-'), null);
+  assert.equal(normalizeEffect('  -  '), null);
+  assert.equal(normalizeEffect('—'), null);
+  assert.equal(normalizeEffect('   '), null);
+  assert.equal(normalizeEffect('Auto-Tarukaja'), 'Auto-Tarukaja');
+
+  assert.equal(clampYen(-500), 0);
+  assert.equal(clampYen(123456), 123456);
+  assert.equal(clampYen(2_000_000_000), 999_999_999);
+});
+
+test('Live stat comparison computes accurate deltas and effect transitions', () => {
+  const state = createSeedState();
+  const mc = state.members.find((m) => m.id === 'mc')!;
+  const balmung = state.gear.find((g) => g.id === 'may-balmung')!; // ATK 315, ACC 96 vs Blessed Blade ATK 228, ACC 94
+
+  const cmp = compareGearForMember(state, balmung, mc);
+  assert.ok(cmp);
+  assert.equal(cmp.atkDelta, 87);
+  assert.equal(cmp.accDelta, 2);
+  assert.equal(cmp.currentEffect, '+2 Mag');
+  assert.equal(cmp.candidateEffect, 'Auto-Tarukaja, +5 Str');
+});
+
+test('Per-member plan isolation: updating shared gear for one member never affects other eligible members', () => {
+  let state = createSeedState();
+  // Reset plans on shared Armor of Light
+  state = { ...state, plans: {} };
+
+  state = setMemberPlanStatus(state, 'may-armor-of-light', 'mc', 'Craft');
+  assert.equal(state.plans['may-armor-of-light']?.mc, 'Craft');
+  assert.equal(state.plans['may-armor-of-light']?.yukari, undefined);
+  assert.equal(state.plans['may-armor-of-light']?.mitsuru, undefined);
+  assert.equal(state.plans['may-armor-of-light']?.junpei, undefined);
+
+  // Setting Maybe for Mitsuru leaves MC as Craft and others untouched
+  state = setMemberPlanStatus(state, 'may-armor-of-light', 'mitsuru', 'Maybe');
+  assert.equal(state.plans['may-armor-of-light']?.mc, 'Craft');
+  assert.equal(state.plans['may-armor-of-light']?.mitsuru, 'Maybe');
+  assert.equal(state.plans['may-armor-of-light']?.yukari, undefined);
+});
+
+test('Shared Craft gear only counts once in material accounting and Maybe stays uncounted', () => {
+  let state = createSeedState();
+  state = {
+    ...state,
+    plans: {
+      'may-armor-of-light': { mc: 'Craft', yukari: 'Craft', mitsuru: 'Craft' },
+      'may-lucifers-blade': { mc: 'Maybe' }, // Needs Lucifer's Heart & 3 Diamond - must NOT count!
+    },
+    reservedGearIds: [],
+  };
+
+  const solver = solveCraftability(state);
+  assert.equal(solver.totalCraftCandidates, 1);
+  assert.equal(solver.maybeCandidates.length, 1);
+  // Armor of Light needs 1 Nihil Cloth, 2 Diamond, 2 Ruby, 2 Sapphire (NOT 3x!)
+  assert.equal(solver.accountingByResourceId['bm-nihil-cloth'].planNeed, 1);
+  assert.equal(solver.accountingByResourceId['res-diamond'].planNeed, 2);
+  assert.equal(solver.accountingByResourceId['hv-lucifer-heart'].planNeed, 0);
+});
+
+test('Exact branch-and-bound solver finds true maximum simultaneous crafts over greedy traps', () => {
+  // Trap scenario:
+  // Stock: 2 Ruby, 2 Sapphire
+  // Item A needs 2 Ruby + 2 Sapphire (consumes everything -> count 1)
+  // Item B needs 2 Ruby
+  // Item C needs 2 Sapphire
+  // Optimal simultaneous count is 2 (B + C), NOT 1 (A).
+  const result = solveMaxAdditionalSimultaneous(
+    [
+      {
+        gearId: 'A',
+        requirements: [
+          { resourceId: 'ruby', quantity: 2 },
+          { resourceId: 'sapphire', quantity: 2 },
+        ],
+      },
+      {
+        gearId: 'B',
+        requirements: [{ resourceId: 'ruby', quantity: 2 }],
+      },
+      {
+        gearId: 'C',
+        requirements: [{ resourceId: 'sapphire', quantity: 2 }],
+      },
+    ],
+    { ruby: 2, sapphire: 2 }
+  );
+
+  assert.equal(result.maxCount, 2);
+  assert.deepEqual(result.chosenGearIds.sort(), ['B', 'C']);
+});
+
+test('Explicit reservation reduces Free stock and updates Fits Alone / solver totals', () => {
+  const initial = createSeedState();
+  const before = solveCraftability(initial);
+  const rubyBefore = before.accountingByResourceId['res-ruby'];
+  assert.equal(rubyBefore.reserved, 0);
+  assert.equal(rubyBefore.free, rubyBefore.owned);
+
+  // Reserve Balmung (requires 1 Nihil Blade, 2 Ruby, 1 Diamond, 2 Opal)
+  const reservedRes = toggleReserveGear(initial, 'may-balmung');
+  assert.equal(reservedRes.changed, true);
+
+  const after = solveCraftability(reservedRes.state);
+  assert.equal(after.reservedCount, 1);
+  assert.equal(after.accountingByResourceId['res-ruby'].reserved, 2);
+  assert.equal(after.accountingByResourceId['res-ruby'].free, rubyBefore.owned - 2);
+  assert.equal(after.accountingByResourceId['bm-nihil-blade'].reserved, 1);
+
+  // Release Balmung restores Free stock
+  const releasedRes = toggleReserveGear(reservedRes.state, 'may-balmung');
+  assert.equal(releasedRes.changed, true);
+  const afterRelease = solveCraftability(releasedRes.state);
+  assert.equal(afterRelease.reservedCount, 0);
+  assert.equal(afterRelease.accountingByResourceId['res-ruby'].reserved, 0);
+});
+
+test('Atomic Craft Completion deducts stock, releases reservation, marks Owned, and optionally equips', () => {
+  let state = createSeedState();
+  const reserve = toggleReserveGear(state, 'may-balmung');
+  assert.equal(reserve.changed, true);
+  state = reserve.state;
+
+  const prevRuby = state.resources.find((r) => r.id === 'res-ruby')!.owned;
+  const prevBlade = state.resources.find((r) => r.id === 'bm-nihil-blade')!.owned;
+
+  const crafted = executeCraftAndOwn(state, 'may-balmung', 'mc', true);
+  assert.equal(crafted.ok, true);
+
+  const next = crafted.state;
+  // Materials deducted
+  assert.equal(next.resources.find((r) => r.id === 'res-ruby')!.owned, prevRuby - 2);
+  assert.equal(next.resources.find((r) => r.id === 'bm-nihil-blade')!.owned, prevBlade - 1);
+  // Reservation released
+  assert.equal(next.reservedGearIds.includes('may-balmung'), false);
+  // Globally Owned
+  assert.equal(next.gear.find((g) => g.id === 'may-balmung')!.owned, true);
+  // Equipped on MC & totals updated
+  const mc = next.members.find((m) => m.id === 'mc')!;
+  assert.equal(mc.equipped.Weapon, 'may-balmung');
+  assert.equal(next.plans['may-balmung']?.mc, 'Equipped');
+  assert.equal(next.plans['base-blessed-blade']?.mc, 'Owned');
+
+  const totals = getMemberTotals(mc, next.gear);
+  assert.equal(totals.atk, 315);
+});
+
+test('Equip action never equips Weapon to Fuuka and JSON round-trip preserves sanitized state', () => {
+  const state = createSeedState();
+  const attempt = equipGearForMember(state, 'base-blessed-blade', 'fuuka');
+  const fuuka = attempt.members.find((m) => m.id === 'fuuka')!;
+  assert.equal(fuuka.equipped.Weapon, null);
+
+  const json = serializePlannerState(state);
+  const imported = parseAndValidateImport(json);
+  assert.equal(imported.ok, true);
+  if (imported.ok) {
+    assert.equal(imported.state.members.length, 9);
+    assert.equal(imported.state.yen, state.yen);
+  }
+
+  const bad = parseAndValidateImport('{"not":"valid"}');
+  assert.equal(bad.ok, false);
+});
