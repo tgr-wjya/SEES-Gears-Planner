@@ -11,7 +11,7 @@ import {
   solveCraftability,
   toggleReserveGear,
 } from '../domain/plannerLogic';
-import { createSeedState } from '../domain/seedData';
+import { applyAsRefinedCatalogUpdate, createSeedState } from '../domain/seedData';
 import {
   GearItem,
   MemberId,
@@ -32,7 +32,7 @@ function loadInitialState(): PlannerState {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return createSeedState();
     const parsed = parseAndValidateImport(raw);
-    if (parsed.ok) return parsed.state;
+    if (parsed.ok) return applyAsRefinedCatalogUpdate(parsed.state);
     return createSeedState();
   } catch {
     return createSeedState();

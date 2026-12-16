@@ -76,17 +76,19 @@ export const GearFormModal: React.FC<GearFormModalProps> = ({
   const [notes, setNotes] = useState('');
   const [formError, setFormError] = useState<string | null>(null);
 
-  // Inline "Create new resource" state
+  // Inline "Create new resource" state (registers missing resource at 0 owned + adds to recipe)
   const [showNewResource, setShowNewResource] = useState(false);
   const [newResName, setNewResName] = useState('');
   const [newResCategory, setNewResCategory] = useState<ResourceCategory>('Gems & Materials');
-  const [newResOwned, setNewResOwned] = useState('1');
+  const [newResQty, setNewResQty] = useState('1');
   const [newResError, setNewResError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     setFormError(null);
     setShowNewResource(false);
+    setNewResName('');
+    setNewResQty('1');
     setNewResError(null);
 
     if (editingGear) {
@@ -160,20 +162,26 @@ export const GearFormModal: React.FC<GearFormModalProps> = ({
       setNewResError('Enter a name for the new resource.');
       return;
     }
+    if (newResCategory !== 'Base Models' && recipe.length >= 4) {
+      setNewResError('Recipe already has the maximum 4 materials. Remove one before adding another.');
+      return;
+    }
+
+    const recipeQuantity = Math.max(1, Math.min(99, Math.round(Number(newResQty) || 1)));
     const created = onCreateResourceInline({
       name: trimmed,
       category: newResCategory,
-      owned: Math.max(0, Number(newResOwned) || 0),
+      owned: 0,
     });
 
     if (created.category === 'Base Models') {
       setBaseModelId(created.id);
-    } else if (recipe.length < 4) {
-      setRecipe((prev) => [...prev, { resourceId: created.id, quantity: 1 }]);
+    } else {
+      setRecipe((prev) => [...prev, { resourceId: created.id, quantity: recipeQuantity }]);
     }
 
     setNewResName('');
-    setNewResOwned('1');
+    setNewResQty('1');
     setNewResError(null);
     setShowNewResource(false);
   };
@@ -537,44 +545,83 @@ export const GearFormModal: React.FC<GearFormModalProps> = ({
               {/* Inline Create New Resource Box */}
               {showNewResource && (
                 <div className="bg-[#060F22] border border-[#00D8FF]/60 p-3.5 space-y-2.5">
-                  <div className="text-xs font-bold uppercase tracking-wider text-white">
-                    Create Resource &amp; Add to Inventory + Recipe
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-wider text-white">
+                      Add New Recipe Resource
+                    </div>
+                    <p className="text-[11px] text-[#8FB3D9] mt-0.5">
+                      Creates a missing material in Stock (0 owned) and attaches it directly to this recipe.
+                    </p>
                   </div>
                   {newResError && (
                     <p className="text-xs text-[#FDA4AF]">{newResError}</p>
                   )}
                   <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                    <input
-                      type="text"
-                      value={newResName}
-                      onChange={(e) => setNewResName(e.target.value)}
-                      placeholder="Resource name (e.g. Sun Stone)"
-                      aria-label="New resource name"
-                      className="sm:col-span-2 bg-[#050B18] border border-[#1D3A6E] px-2.5 py-1.5 text-xs text-white placeholder-[#5B7BA8] focus:border-[#00D8FF]"
-                    />
-                    <select
-                      aria-label="New resource category"
-                      value={newResCategory}
-                      onChange={(e) =>
-                        setNewResCategory(e.target.value as ResourceCategory)
-                      }
-                      className="bg-[#050B18] border border-[#1D3A6E] px-2 py-1.5 text-xs text-white focus:border-[#00D8FF]"
-                    >
-                      {RESOURCE_CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {cat}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="number"
-                      min={0}
-                      value={newResOwned}
-                      onChange={(e) => setNewResOwned(e.target.value)}
-                      aria-label="New resource starting owned stock"
-                      placeholder="Owned qty"
-                      className="bg-[#050B18] border border-[#1D3A6E] px-2.5 py-1.5 font-mono text-xs tabular-nums text-white focus:border-[#00D8FF]"
-                    />
+                    <div className="sm:col-span-2">
+                      <label
+                        htmlFor="inline-new-res-name"
+                        className="block text-[10px] font-semibold uppercase tracking-wider text-[#8FB3D9] mb-1"
+                      >
+                        Resource Name
+                      </label>
+                      <input
+                        id="inline-new-res-name"
+                        type="text"
+                        value={newResName}
+                        onChange={(e) => setNewResName(e.target.value)}
+                        placeholder="e.g. Sun Stone, Nihil Spear"
+                        aria-label="New resource name"
+                        className="w-full bg-[#050B18] border border-[#1D3A6E] px-2.5 py-1.5 text-xs text-white placeholder-[#5B7BA8] focus:border-[#00D8FF]"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="inline-new-res-category"
+                        className="block text-[10px] font-semibold uppercase tracking-wider text-[#8FB3D9] mb-1"
+                      >
+                        Category
+                      </label>
+                      <select
+                        id="inline-new-res-category"
+                        aria-label="New resource category"
+                        value={newResCategory}
+                        onChange={(e) =>
+                          setNewResCategory(e.target.value as ResourceCategory)
+                        }
+                        className="w-full bg-[#050B18] border border-[#1D3A6E] px-2 py-1.5 text-xs text-white focus:border-[#00D8FF]"
+                      >
+                        {RESOURCE_CATEGORIES.map((cat) => (
+                          <option key={cat} value={cat}>
+                            {cat}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="inline-new-res-qty"
+                        className="block text-[10px] font-semibold uppercase tracking-wider text-[#8FB3D9] mb-1"
+                      >
+                        Recipe Qty
+                      </label>
+                      {newResCategory === 'Base Models' ? (
+                        <div className="w-full bg-[#050B18]/70 border border-[#17305C] px-2.5 py-1.5 font-mono text-xs tabular-nums text-[#8FB3D9]">
+                          1× Base
+                        </div>
+                      ) : (
+                        <input
+                          id="inline-new-res-qty"
+                          type="number"
+                          min={1}
+                          max={99}
+                          value={newResQty}
+                          onChange={(e) => setNewResQty(e.target.value)}
+                          aria-label="Required recipe quantity"
+                          placeholder="Qty needed"
+                          className="w-full bg-[#050B18] border border-[#1D3A6E] px-2.5 py-1.5 font-mono text-xs tabular-nums text-white focus:border-[#00D8FF]"
+                        />
+                      )}
+                    </div>
                   </div>
                   <div className="flex justify-end">
                     <button
@@ -582,7 +629,7 @@ export const GearFormModal: React.FC<GearFormModalProps> = ({
                       onClick={handleInlineCreateResource}
                       className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider bg-[#00D8FF] text-[#050B18] hover:bg-[#5BE6FF] transition-colors"
                     >
-                      Add Resource Now
+                      Add to Recipe
                     </button>
                   </div>
                 </div>

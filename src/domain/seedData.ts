@@ -161,6 +161,7 @@ export const SEED_RESOURCES: ResourceItem[] = [
   { id: 'res-onyx', name: 'Onyx', category: 'Gems & Materials', owned: 2, buyCostYen: 38000, sourceNote: 'Harabah Upper Floors' },
   { id: 'res-amethyst', name: 'Amethyst', category: 'Gems & Materials', owned: 5, buyCostYen: 18000, sourceNote: 'Yabbashah & Tziah' },
   { id: 'res-malachite', name: 'Malachite', category: 'Gems & Materials', owned: 8, buyCostYen: 12000, sourceNote: 'Common Tartarus Drops' },
+  { id: 'res-gold-quartz', name: 'Gold Quartz', category: 'Gems & Materials', owned: 0, buyCostYen: null, sourceNote: 'Adamah Rare Shadows & Chests' },
 
   // Base Models
   { id: 'bm-nihil-blade', name: 'Nihil Blade', category: 'Base Models', owned: 2, buyCostYen: null, sourceNote: 'Tziah / Harabah Twilight Chests' },
@@ -168,6 +169,7 @@ export const SEED_RESOURCES: ResourceItem[] = [
   { id: 'bm-nihil-ore', name: 'Nihil Ore', category: 'Base Models', owned: 2, buyCostYen: null, sourceNote: 'Harabah & Adamah Chests' },
   { id: 'bm-nihil-frame', name: 'Nihil Frame', category: 'Base Models', owned: 1, buyCostYen: null, sourceNote: 'Harabah Locked Chests' },
   { id: 'bm-nihil-white', name: 'Nihil White Model', category: 'Base Models', owned: 1, buyCostYen: null, sourceNote: 'Adamah Rare Chests' },
+  { id: 'bm-as-refined-material', name: 'AS Refined Material', category: 'Base Models', owned: 0, buyCostYen: null, sourceNote: 'Mayoido Antiques / Late-Game Tartarus' },
 
   // Hearts & Valuables
   { id: 'hv-dead-moon', name: "Dead Moon's Husk", category: 'Hearts & Valuables', owned: 2, buyCostYen: null, sourceNote: 'Monad Passages / Elizabeth Requests' },
@@ -175,6 +177,15 @@ export const SEED_RESOURCES: ResourceItem[] = [
   { id: 'hv-masakado-heart', name: "Masakado's Heart", category: 'Hearts & Valuables', owned: 1, buyCostYen: null, sourceNote: 'Masakado Heart Item' },
   { id: 'hv-chi-you-heart', name: "Chi You's Heart", category: 'Hearts & Valuables', owned: 0, buyCostYen: null, sourceNote: 'Chi You Heart Item' },
   { id: 'hv-shining-feather', name: 'Shining Feather', category: 'Hearts & Valuables', owned: 2, buyCostYen: null, sourceNote: 'Harabah Gatekeepers' },
+  { id: 'hv-earth-goddess-ring', name: 'Earth Goddess Ring', category: 'Hearts & Valuables', owned: 0, buyCostYen: null, sourceNote: 'Persona Heart Item' },
+  { id: 'hv-shadow-lipstick', name: 'Shadow Lipstick', category: 'Hearts & Valuables', owned: 0, buyCostYen: null, sourceNote: 'Persona Heart Item' },
+  { id: 'hv-soul-sea-drop', name: 'Soul Sea Drop', category: 'Hearts & Valuables', owned: 0, buyCostYen: null, sourceNote: 'Monad / Rare Shadow Drop' },
+  { id: 'hv-king-beasts-fang', name: 'King of Beasts Fang', category: 'Hearts & Valuables', owned: 0, buyCostYen: null, sourceNote: 'Persona Heart Item' },
+  { id: 'hv-wisdom-kings-locks', name: "Wisdom King's Locks", category: 'Hearts & Valuables', owned: 0, buyCostYen: null, sourceNote: 'Persona Heart Item' },
+  { id: 'hv-emperors-sake-cup', name: "Emperor's Sake Cup", category: 'Hearts & Valuables', owned: 0, buyCostYen: null, sourceNote: 'Persona Heart Item' },
+  { id: 'hv-contract-angel-wing', name: 'Contract Angel Wing', category: 'Hearts & Valuables', owned: 0, buyCostYen: null, sourceNote: 'Persona Heart Item' },
+  { id: 'hv-abyssal-king-tooth', name: 'Abyssal King Tooth', category: 'Hearts & Valuables', owned: 0, buyCostYen: null, sourceNote: 'Persona Heart Item' },
+  { id: 'hv-sacrifice-god-wrap', name: 'Sacrifice God Wrap', category: 'Hearts & Valuables', owned: 0, buyCostYen: null, sourceNote: 'Persona Heart Item' },
 ];
 
 export const SEED_GEAR: GearItem[] = [
@@ -258,14 +269,13 @@ export const SEED_GEAR: GearItem[] = [
     slot: 'Weapon',
     source: 'Mayoido Antiques',
     memberIds: ['akihiko'],
-    atk: 360,
-    acc: 95,
-    effect: 'Elec Boost, High Crit Rate',
-    baseModelId: 'bm-nihil-ore',
+    atk: 350,
+    acc: 97,
+    effect: 'Luck+7/+Freeze (high) (changes attack affinity to Ice)',
+    baseModelId: 'bm-as-refined-material',
     recipe: [
-      { resourceId: 'res-topaz', quantity: 3 },
-      { resourceId: 'res-sapphire', quantity: 2 },
-      { resourceId: 'res-diamond', quantity: 1 },
+      { resourceId: 'hv-earth-goddess-ring', quantity: 1 },
+      { resourceId: 'res-diamond', quantity: 5 },
     ],
     owned: false,
   },
@@ -392,6 +402,194 @@ export const SEED_GEAR: GearItem[] = [
     recipe: [
       { resourceId: 'res-ruby', quantity: 2 },
       { resourceId: 'res-garnet', quantity: 2 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-snow-queen-whip',
+    name: 'Snow Queen Whip',
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['mitsuru'],
+    atk: 377,
+    acc: 95,
+    effect: 'Magic+5/+Ice Amp (changes attack affinity to Ice)',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-shadow-lipstick', quantity: 1 },
+      { resourceId: 'res-diamond', quantity: 5 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-pandemonium',
+    name: 'Pandemonium',
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['aigis'],
+    atk: 400,
+    acc: 93,
+    effect: 'Agility+7/Ignore enemy resistances',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-soul-sea-drop', quantity: 2 },
+      { resourceId: 'res-diamond', quantity: 5 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-underworld-kunai',
+    name: 'Underworld Kunai',
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['koromaru'],
+    atk: 330,
+    acc: 96,
+    effect: 'Magic+5/+Dark Amp (changes attack affinity to Dark)',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-soul-sea-drop', quantity: 2 },
+      { resourceId: 'res-diamond', quantity: 5 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-divine-black-tights',
+    name: 'Divine Black Tights',
+    slot: 'Armor',
+    source: 'Mayoido Antiques',
+    restriction: 'Female',
+    def: 345,
+    effect: '+Insta-Heal',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-shadow-lipstick', quantity: 1 },
+      { resourceId: 'res-opal', quantity: 5 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-fallen-noble-armor',
+    name: 'Fallen Noble Armor',
+    slot: 'Armor',
+    source: 'Mayoido Antiques',
+    restriction: 'All Humans',
+    def: 345,
+    effect: '+Unshaken Will (nullifies mental ailments)',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-soul-sea-drop', quantity: 2 },
+      { resourceId: 'res-gold-quartz', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-papillon-method',
+    name: 'Papillon Method',
+    slot: 'Armor',
+    source: 'Mayoido Antiques',
+    restriction: 'Aigis Only',
+    def: 360,
+    effect: 'Orgia duration +1 turn',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-soul-sea-drop', quantity: 2 },
+      { resourceId: 'res-gold-quartz', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-gaia-dog-suit',
+    name: 'Gaia Dog Suit',
+    slot: 'Armor',
+    source: 'Mayoido Antiques',
+    restriction: 'Koromaru Only',
+    def: 345,
+    effect: 'Regenerate 3/Invigorate 3',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-king-beasts-fang', quantity: 1 },
+      { resourceId: 'res-gold-quartz', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-kugelbein',
+    name: 'Kugelbein',
+    slot: 'Footwear',
+    source: 'Mayoido Antiques',
+    restriction: 'Aigis Only',
+    ev: 100,
+    effect: 'Faster overheat recovery',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-soul-sea-drop', quantity: 2 },
+      { resourceId: 'res-gold-quartz', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-soldiers-flag',
+    name: "Soldier's Flag",
+    slot: 'Accessory',
+    source: 'Mayoido Antiques',
+    effect: '+100 HP',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-wisdom-kings-locks', quantity: 1 },
+      { resourceId: 'res-malachite', quantity: 20 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-masakados-hair',
+    name: "Masakado's Hair",
+    slot: 'Accessory',
+    source: 'Mayoido Antiques',
+    effect: '+Physical evasion (high)',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-emperors-sake-cup', quantity: 1 },
+      { resourceId: 'res-amethyst', quantity: 20 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-book-of-enoch',
+    name: 'Book of Enoch',
+    slot: 'Accessory',
+    source: 'Mayoido Antiques',
+    effect: '+Magic evasion (high)',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-contract-angel-wing', quantity: 1 },
+      { resourceId: 'res-onyx', quantity: 20 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-tome-of-the-void',
+    name: 'Tome of the Void',
+    slot: 'Accessory',
+    source: 'Mayoido Antiques',
+    effect: '+Unshaken Will (prevents Confuse, Distress, Charm, Fear, and Rage)',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-abyssal-king-tooth', quantity: 1 },
+      { resourceId: 'res-topaz', quantity: 20 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-sacrificial-idol',
+    name: 'Sacrificial Idol',
+    slot: 'Accessory',
+    source: 'Mayoido Antiques',
+    effect: '+Enduring Soul (restores all HP upon death once per battle)',
+    baseModelId: 'bm-as-refined-material',
+    recipe: [
+      { resourceId: 'hv-sacrifice-god-wrap', quantity: 1 },
+      { resourceId: 'res-emerald', quantity: 20 },
     ],
     owned: false,
   },
@@ -797,9 +995,131 @@ export const SEED_GEAR: GearItem[] = [
   },
 ];
 
+export const CURRENT_CATALOG_VERSION = 2;
+
+const AS_REFINED_GEAR_IDS = new Set([
+  'may-sabazios',
+  'may-snow-queen-whip',
+  'may-pandemonium',
+  'may-underworld-kunai',
+  'may-divine-black-tights',
+  'may-fallen-noble-armor',
+  'may-papillon-method',
+  'may-gaia-dog-suit',
+  'may-kugelbein',
+  'may-soldiers-flag',
+  'may-masakados-hair',
+  'may-book-of-enoch',
+  'may-tome-of-the-void',
+  'may-sacrificial-idol',
+]);
+
+const AS_REFINED_RESOURCE_IDS = new Set([
+  'bm-as-refined-material',
+  'res-diamond',
+  'res-opal',
+  'res-gold-quartz',
+  'res-malachite',
+  'res-amethyst',
+  'res-onyx',
+  'res-topaz',
+  'res-emerald',
+  'hv-earth-goddess-ring',
+  'hv-shadow-lipstick',
+  'hv-soul-sea-drop',
+  'hv-king-beasts-fang',
+  'hv-wisdom-kings-locks',
+  'hv-emperors-sake-cup',
+  'hv-contract-angel-wing',
+  'hv-abyssal-king-tooth',
+  'hv-sacrifice-god-wrap',
+]);
+
+/**
+ * One-time idempotent v1 -> v2 catalog sync so existing localStorage saves
+ * receive the 14 AS Refined Material Mayoido entries and missing materials
+ * without losing user loadouts, plans, Yen, or resource stock counts.
+ */
+export function applyAsRefinedCatalogUpdate(state: PlannerState): PlannerState {
+  if ((state.version ?? 1) >= CURRENT_CATALOG_VERSION) {
+    return state;
+  }
+
+  const nextResources = state.resources.map((r) => ({ ...r }));
+  const resourceIdMap = new Map<string, string>();
+
+  for (const seedRes of SEED_RESOURCES) {
+    if (!AS_REFINED_RESOURCE_IDS.has(seedRes.id)) continue;
+    const existing =
+      nextResources.find((r) => r.id === seedRes.id) ??
+      nextResources.find(
+        (r) => r.name.trim().toLowerCase() === seedRes.name.trim().toLowerCase()
+      );
+    if (existing) {
+      if (seedRes.id === 'bm-as-refined-material' && existing.category !== 'Base Models') {
+        existing.category = 'Base Models';
+      }
+      resourceIdMap.set(seedRes.id, existing.id);
+    } else {
+      nextResources.push({ ...seedRes, owned: 0 });
+      resourceIdMap.set(seedRes.id, seedRes.id);
+    }
+  }
+
+  const resolveResId = (id: string) => resourceIdMap.get(id) ?? id;
+
+  const nextGear: GearItem[] = state.gear.map((g) => ({
+    ...g,
+    memberIds: g.memberIds ? [...g.memberIds] : undefined,
+    recipe: g.recipe ? g.recipe.map((ing) => ({ ...ing })) : undefined,
+  }));
+
+  const batchItems = SEED_GEAR.filter((g) => AS_REFINED_GEAR_IDS.has(g.id));
+
+  for (const item of batchItems) {
+    const mappedItem: GearItem = {
+      ...item,
+      memberIds: item.memberIds ? [...item.memberIds] : undefined,
+      baseModelId: item.baseModelId ? resolveResId(item.baseModelId) : null,
+      recipe: item.recipe
+        ? item.recipe.map((ing) => ({
+            resourceId: resolveResId(ing.resourceId),
+            quantity: ing.quantity,
+          }))
+        : undefined,
+    };
+
+    const existingIdx = nextGear.findIndex(
+      (g) =>
+        g.id === item.id ||
+        (g.source === 'Mayoido Antiques' &&
+          g.name.trim().toLowerCase() === item.name.trim().toLowerCase())
+    );
+
+    if (existingIdx !== -1) {
+      const existing = nextGear[existingIdx];
+      nextGear[existingIdx] = {
+        ...mappedItem,
+        id: existing.id,
+        owned: existing.owned,
+        notes: existing.notes ?? mappedItem.notes,
+      };
+    } else {
+      nextGear.push(mappedItem);
+    }
+  }
+
+  return {
+    ...state,
+    version: CURRENT_CATALOG_VERSION,
+    resources: nextResources,
+    gear: nextGear,
+  };
+}
+
 export function createSeedState(): PlannerState {
   return {
-    version: 1,
+    version: CURRENT_CATALOG_VERSION,
     yen: 142500,
     members: SEED_MEMBERS.map((m) => ({
       ...m,

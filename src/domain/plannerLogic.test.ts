@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createSeedState } from './seedData';
+import { applyAsRefinedCatalogUpdate, createSeedState } from './seedData';
 import {
   clampYen,
   compareGearForMember,
@@ -367,5 +367,100 @@ test('Base Model filter matches Nihil White Model across baseModelId, legacy rec
     true
   );
 });
+
+test('All 14 AS Refined Material Mayoido items are present with exact stats/recipes and migrate cleanly from v1 saves', () => {
+  const seed = createSeedState();
+  const solver = solveCraftability(seed);
+
+  const asRefinedGear = filterArmoryGear(seed, solver, {
+    activeShop: 'Mayoido Antiques',
+    slotFilter: 'all',
+    memberFilter: 'all',
+    restrictionFilter: 'all',
+    baseModelFilter: 'bm-as-refined-material',
+    craftableOnly: false,
+    affordableOnly: false,
+    searchQuery: '',
+  });
+  assert.equal(asRefinedGear.length, 14);
+
+  const byName = new Map(asRefinedGear.map((g) => [g.name, g]));
+  assert.equal(byName.get('Sabazios')?.atk, 350);
+  assert.equal(byName.get('Sabazios')?.acc, 97);
+  assert.equal(byName.get('Snow Queen Whip')?.atk, 377);
+  assert.equal(byName.get('Pandemonium')?.atk, 400);
+  assert.equal(byName.get('Underworld Kunai')?.atk, 330);
+  assert.equal(byName.get('Divine Black Tights')?.def, 345);
+  assert.equal(byName.get('Fallen Noble Armor')?.def, 345);
+  assert.equal(byName.get('Papillon Method')?.def, 360);
+  assert.equal(byName.get('Gaia Dog Suit')?.def, 345);
+  assert.equal(byName.get('Kugelbein')?.ev, 100);
+  assert.equal(byName.get("Soldier's Flag")?.slot, 'Accessory');
+  assert.equal(byName.get("Masakado's Hair")?.slot, 'Accessory');
+  assert.equal(byName.get('Book of Enoch')?.slot, 'Accessory');
+  assert.equal(byName.get('Tome of the Void')?.slot, 'Accessory');
+  assert.equal(byName.get('Sacrificial Idol')?.slot, 'Accessory');
+
+  // Simulate a saved v1 state with custom Yen, custom owned Gold Quartz, and old Sabazios
+  const v1State = {
+    ...seed,
+    version: 1,
+    yen: 555000,
+    resources: [
+      ...seed.resources.filter(
+        (r) =>
+          !r.id.startsWith('hv-') &&
+          r.id !== 'bm-as-refined-material' &&
+          r.id !== 'res-gold-quartz'
+      ),
+      {
+        id: 'custom-gold-quartz',
+        name: 'Gold Quartz',
+        category: 'Gems & Materials' as const,
+        owned: 7,
+      },
+    ],
+    gear: seed.gear
+      .filter((g) => g.baseModelId !== 'bm-as-refined-material' || g.id === 'may-sabazios')
+      .map((g) =>
+        g.id === 'may-sabazios'
+          ? { ...g, atk: 360, acc: 95, owned: true, baseModelId: 'bm-nihil-ore' }
+          : g
+      ),
+  };
+
+  const migrated = applyAsRefinedCatalogUpdate(v1State);
+  assert.equal(migrated.version, 2);
+  assert.equal(migrated.yen, 555000);
+
+  // Reuses existing Gold Quartz (preserving owned: 7) and links Fallen Noble Armor to it
+  const goldQuartz = migrated.resources.find((r) => r.name === 'Gold Quartz');
+  assert.equal(goldQuartz?.id, 'custom-gold-quartz');
+  assert.equal(goldQuartz?.owned, 7);
+
+  const fallen = migrated.gear.find((g) => g.name === 'Fallen Noble Armor')!;
+  assert.equal(
+    fallen.recipe?.find((ing) => ing.resourceId === 'custom-gold-quartz')?.quantity,
+    3
+  );
+
+  // Updates Sabazios stats while keeping its owned: true flag
+  const sabazios = migrated.gear.find((g) => g.id === 'may-sabazios')!;
+  assert.equal(sabazios.atk, 350);
+  assert.equal(sabazios.acc, 97);
+  assert.equal(sabazios.owned, true);
+
+  // Idempotent on second call (e.g., if user deletes Book of Enoch after migration)
+  const afterDelete = {
+    ...migrated,
+    gear: migrated.gear.filter((g) => g.name !== 'Book of Enoch'),
+  };
+  const secondPass = applyAsRefinedCatalogUpdate(afterDelete);
+  assert.equal(
+    secondPass.gear.some((g) => g.name === 'Book of Enoch'),
+    false
+  );
+});
+
 
 
