@@ -194,6 +194,8 @@ export const RosterView: React.FC<RosterViewProps> = ({
           {state.members.map((member) => {
             const totals = getMemberTotals(member, state.gear);
             const isNav = member.id === 'fuuka' || Boolean(member.isNavigator);
+            const isKoromaru =
+              member.id === 'koromaru' || member.tags.includes('koromaru');
 
             return (
               <article
@@ -260,7 +262,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                         DEF <strong className="text-white">{totals.def}</strong>
                       </span>
                       <span className="text-[#8FB3D9]">
-                        EV <strong className="text-white">{totals.ev}</strong>
+                        EV <strong className="text-white">{totals.ev ?? '—'}</strong>
                       </span>
                     </div>
                   </div>
@@ -270,8 +272,9 @@ export const RosterView: React.FC<RosterViewProps> = ({
                     {SLOTS.map((slot) => {
                       const equippedGear = getMemberEquippedGear(member, slot, state.gear);
                       const isBlockedWeapon = isNav && slot === 'Weapon';
+                      const isBlockedFootwear = isKoromaru && slot === 'Footwear';
 
-                      if (isBlockedWeapon) {
+                      if (isBlockedWeapon || isBlockedFootwear) {
                         return (
                           <div
                             key={slot}
@@ -281,7 +284,9 @@ export const RosterView: React.FC<RosterViewProps> = ({
                               {slot}
                             </span>
                             <span className="text-xs font-medium text-[#5B7BA8]">
-                              Navigator — No Weapon
+                              {isBlockedWeapon
+                                ? 'Navigator — No Weapon'
+                                : 'No Footwear'}
                             </span>
                           </div>
                         );
@@ -329,7 +334,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
                     <div>
                       <div className="text-[10px] text-[#6B8FBC]">EV</div>
                       <div className="text-sm font-bold text-[#10B981]">
-                        {totals.ev}
+                        {totals.ev ?? '—'}
                       </div>
                     </div>
                   </div>

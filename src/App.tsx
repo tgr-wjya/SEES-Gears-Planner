@@ -89,10 +89,21 @@ export default function App() {
     setActiveSection('stock');
   };
 
+  const handleSelectSection = (section: NavSection) => {
+    if (section === 'armory') {
+      setArmoryPreset((prev) => ({
+        member: 'all',
+        slot: 'all',
+        key: prev.key + 1,
+      }));
+    }
+    setActiveSection(section);
+  };
+
   return (
     <LayoutShell
       activeSection={activeSection}
-      onSelectSection={setActiveSection}
+      onSelectSection={handleSelectSection}
       yen={state.yen}
       onChangeYen={setYen}
       solver={solver}

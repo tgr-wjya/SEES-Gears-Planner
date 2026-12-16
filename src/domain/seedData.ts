@@ -125,7 +125,7 @@ export const SEED_MEMBERS: SeesMember[] = [
     equipped: {
       Weapon: 'base-kunai',
       Armor: 'base-cerberus-coat',
-      Footwear: 'base-shadow-paws',
+      Footwear: null,
       Accessory: 'base-flame-charm',
     },
   },
@@ -700,16 +700,6 @@ export const SEED_GEAR: GearItem[] = [
     restriction: 'Aigis Only',
     ev: 90,
     effect: null,
-    owned: true,
-  },
-  {
-    id: 'base-shadow-paws',
-    name: 'Shadow Paws',
-    slot: 'Footwear',
-    source: 'Equipped Baseline',
-    restriction: 'Koromaru Only',
-    ev: 102,
-    effect: 'Auto-Sukukaja',
     owned: true,
   },
   {

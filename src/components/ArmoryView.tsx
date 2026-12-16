@@ -5,16 +5,18 @@ import {
   RotateCcw,
   Search,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import {
   canGearFitInFreeStock,
   compareGearForMember,
+  filterArmoryGear,
   formatYen,
   getEligibleMembers,
   getGearMaterialRequirements,
   getPlanStatus,
-  isMemberEligibleForGear,
   isPoliceGearAffordable,
+  matchesBaseModelFilter,
   normalizeEffect,
 } from '../domain/plannerLogic';
 import {
@@ -125,48 +127,31 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
     return counts;
   }, [state.gear]);
 
+  const baseModelMatchCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    const mayoidoGear = state.gear.filter((g) => g.source === 'Mayoido Antiques');
+    for (const bm of baseModels) {
+      counts.set(
+        bm.id,
+        mayoidoGear.filter((g) => matchesBaseModelFilter(g, bm.id, state.resources)).length
+      );
+    }
+    return counts;
+  }, [baseModels, state.gear, state.resources]);
+
   const filteredGear = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-
-    const items = state.gear.filter((gear) => {
-      if (gear.source !== activeShop) return false;
-      if (slotFilter !== 'all' && gear.slot !== slotFilter) return false;
-
-      if (memberFilter !== 'all') {
-        const mem = state.members.find((m) => m.id === memberFilter);
-        if (!mem || !isMemberEligibleForGear(mem, gear)) return false;
-      }
-
-      if (restrictionFilter !== 'all') {
-        if (gear.slot === 'Weapon') return false;
-        const effectiveRestriction = gear.slot === 'Accessory' ? 'All' : (gear.restriction ?? 'All');
-        if (effectiveRestriction !== restrictionFilter) return false;
-      }
-
-      if (activeShop === 'Mayoido Antiques' && baseModelFilter !== 'all') {
-        if (gear.baseModelId !== baseModelFilter) return false;
-      }
-
-      if (activeShop === 'Mayoido Antiques' && craftableOnly) {
-        if (!canGearFitInFreeStock(state, gear)) return false;
-      }
-
-      if (activeShop === 'Tatsumi Police Station' && affordableOnly) {
-        if (!isPoliceGearAffordable(gear, state.yen)) return false;
-      }
-
-      if (q) {
-        const reqNames = getGearMaterialRequirements(gear)
-          .map((r) => resourceNameById.get(r.resourceId) ?? '')
-          .join(' ');
-        const haystack = `${gear.name} ${gear.effect ?? ''} ${gear.notes ?? ''} ${reqNames}`.toLowerCase();
-        if (!haystack.includes(q)) return false;
-      }
-
-      return true;
+    const items = filterArmoryGear(state, solver, {
+      activeShop,
+      slotFilter,
+      memberFilter,
+      restrictionFilter,
+      baseModelFilter,
+      craftableOnly,
+      affordableOnly,
+      searchQuery,
     });
 
-    return items.sort((a, b) => {
+    return [...items].sort((a, b) => {
       if (sortMode === 'name') {
         return a.name.localeCompare(b.name);
       }
@@ -190,6 +175,7 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
     });
   }, [
     state,
+    solver,
     activeShop,
     slotFilter,
     memberFilter,
@@ -200,17 +186,98 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
     searchQuery,
     sortMode,
     compareMember,
-    resourceNameById,
   ]);
 
-  const hasActiveFilters =
-    searchQuery.trim() !== '' ||
-    slotFilter !== 'all' ||
-    memberFilter !== 'all' ||
-    restrictionFilter !== 'all' ||
-    baseModelFilter !== 'all' ||
-    craftableOnly ||
-    affordableOnly;
+  const selectedBaseModelName =
+    baseModelFilter !== 'all'
+      ? resourceNameById.get(baseModelFilter) ?? null
+      : null;
+
+  const baseModelOnlyMatchesCount = useMemo(() => {
+    if (activeShop !== 'Mayoido Antiques' || baseModelFilter === 'all') return 0;
+    return baseModelMatchCounts.get(baseModelFilter) ?? 0;
+  }, [activeShop, baseModelFilter, baseModelMatchCounts]);
+
+  const activeFilterChips = useMemo(() => {
+    const chips: { key: string; label: string; onClear: () => void }[] = [];
+    if (searchQuery.trim() !== '') {
+      chips.push({
+        key: 'search',
+        label: `Search: "${searchQuery.trim()}"`,
+        onClear: () => setSearchQuery(''),
+      });
+    }
+    if (slotFilter !== 'all') {
+      chips.push({
+        key: 'slot',
+        label: `Slot: ${slotFilter}`,
+        onClear: () => {
+          setSlotFilter('all');
+          onClearInitialFilters?.();
+        },
+      });
+    }
+    if (memberFilter !== 'all') {
+      const mName = state.members.find((m) => m.id === memberFilter)?.name ?? memberFilter;
+      chips.push({
+        key: 'member',
+        label: `Eligible: ${mName}`,
+        onClear: () => {
+          setMemberFilter('all');
+          onClearInitialFilters?.();
+        },
+      });
+    }
+    if (restrictionFilter !== 'all') {
+      chips.push({
+        key: 'restriction',
+        label: `Restriction: ${
+          restrictionFilter === 'All' ? 'Unrestricted (All Members)' : restrictionFilter
+        }`,
+        onClear: () => setRestrictionFilter('all'),
+      });
+    }
+    if (activeShop === 'Mayoido Antiques' && baseModelFilter !== 'all') {
+      chips.push({
+        key: 'baseModel',
+        label: `Base: ${selectedBaseModelName ?? baseModelFilter}`,
+        onClear: () => setBaseModelFilter('all'),
+      });
+    }
+    if (activeShop === 'Mayoido Antiques' && craftableOnly) {
+      chips.push({
+        key: 'craftable',
+        label: 'Craftable now (Free stock)',
+        onClear: () => setCraftableOnly(false),
+      });
+    }
+    if (activeShop === 'Tatsumi Police Station' && affordableOnly) {
+      chips.push({
+        key: 'affordable',
+        label: 'Affordable now',
+        onClear: () => setAffordableOnly(false),
+      });
+    }
+    return chips;
+  }, [
+    searchQuery,
+    slotFilter,
+    memberFilter,
+    restrictionFilter,
+    activeShop,
+    baseModelFilter,
+    selectedBaseModelName,
+    craftableOnly,
+    affordableOnly,
+    state.members,
+    onClearInitialFilters,
+  ]);
+
+  const conflictingChipsForBaseModel = activeFilterChips.filter(
+    (c) => c.key !== 'baseModel'
+  );
+
+  const hasActiveFilters = activeFilterChips.length > 0;
 
   const resetFilters = () => {
     setSearchQuery('');
@@ -382,7 +449,13 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
           <select
             aria-label="Filter by equipment slot"
             value={slotFilter}
-            onChange={(e) => setSlotFilter(e.target.value as EquipSlot | 'all')}
+            onChange={(e) => {
+              const nextSlot = e.target.value as EquipSlot | 'all';
+              setSlotFilter(nextSlot);
+              if (nextSlot === 'Footwear' && restrictionFilter === 'Koromaru Only') {
+                setRestrictionFilter('all');
+              }
+            }}
             className="bg-[#050B18] border border-[#1D3A6E] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#00D8FF]"
           >
             <option value="all">All Slots</option>
@@ -411,16 +484,22 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
           {/* Restriction Filter */}
           <select
             aria-label="Filter by gear restriction"
-            value={restrictionFilter}
+            value={
+              slotFilter === 'Footwear' && restrictionFilter === 'Koromaru Only'
+                ? 'all'
+                : restrictionFilter
+            }
             onChange={(e) =>
               setRestrictionFilter(e.target.value as RestrictionTag | 'all')
             }
             className="bg-[#050B18] border border-[#1D3A6E] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#00D8FF]"
           >
             <option value="all">All Restrictions</option>
-            {RESTRICTIONS.map((r) => (
+            {RESTRICTIONS.filter(
+              (r) => !(slotFilter === 'Footwear' && r === 'Koromaru Only')
+            ).map((r) => (
               <option key={r} value={r}>
-                {r}
+                {r === 'All' ? 'Unrestricted (All Members)' : r}
               </option>
             ))}
           </select>
@@ -457,7 +536,7 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
                   <option value="all">All Base Models</option>
                   {baseModels.map((bm) => (
                     <option key={bm.id} value={bm.id}>
-                      Base: {bm.name}
+                      Base: {bm.name} ({baseModelMatchCounts.get(bm.id) ?? 0})
                     </option>
                   ))}
                 </select>
@@ -503,6 +582,26 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
             )}
           </div>
         </div>
+
+        {/* Active Filter Tags */}
+        {activeFilterChips.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#152B54]">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B8FBC]">
+              Active:
+            </span>
+            {activeFilterChips.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={chip.onClear}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold bg-[#0B1C3A] border border-[#234A8C] text-[#DCEBFF] hover:border-[#00D8FF] hover:text-white transition-colors"
+              >
+                <span>{chip.label}</span>
+                <X className="w-3 h-3 text-[#00D8FF]" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Catalog Table */}
@@ -513,10 +612,46 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
             <h2 className="font-display text-xl font-bold uppercase text-white">
               No matching gear in {activeShop}
             </h2>
-            <p className="text-sm text-[#8FB3D9] max-w-md mx-auto">
-              Try widening your search filters or add a new equipment entry directly to this catalog.
-            </p>
-            <div className="flex items-center justify-center gap-3 pt-2">
+            {baseModelOnlyMatchesCount > 0 &&
+            selectedBaseModelName &&
+            conflictingChipsForBaseModel.length > 0 ? (
+              <p className="text-sm text-[#DCEBFF] max-w-lg mx-auto">
+                <strong className="text-[#00D8FF]">
+                  {baseModelOnlyMatchesCount}{' '}
+                  {baseModelOnlyMatchesCount === 1 ? 'item uses' : 'items use'}{' '}
+                  {selectedBaseModelName}
+                </strong>
+                , but{' '}
+                {baseModelOnlyMatchesCount === 1 ? 'it is' : 'they are'} hidden by:{' '}
+                <span className="text-[#F59E0B] font-semibold">
+                  {conflictingChipsForBaseModel.map((c) => c.label).join(', ')}
+                </span>
+                .
+              </p>
+            ) : (
+              <p className="text-sm text-[#8FB3D9] max-w-md mx-auto">
+                Try widening your search filters or add a new equipment entry directly to this catalog.
+              </p>
+            )}
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+              {baseModelOnlyMatchesCount > 0 &&
+                selectedBaseModelName &&
+                conflictingChipsForBaseModel.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSearchQuery('');
+                      setSlotFilter('all');
+                      setMemberFilter('all');
+                      setRestrictionFilter('all');
+                      setCraftableOnly(false);
+                      onClearInitialFilters?.();
+                    }}
+                    className="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-[#15429E] border border-[#00D8FF] text-white hover:bg-[#1E56C6] transition-colors"
+                  >
+                    Show {selectedBaseModelName} Gear ({baseModelOnlyMatchesCount})
+                  </button>
+                )}
               {hasActiveFilters && (
                 <button
                   type="button"
@@ -567,7 +702,7 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
                   const reqs = getGearMaterialRequirements(gear);
                   const fitsFree =
                     gear.source === 'Mayoido Antiques'
-                      ? canGearFitInFreeStock(state, gear)
+                      ? canGearFitInFreeStock(state, gear, solver)
                       : false;
                   const affordable =
                     gear.source === 'Tatsumi Police Station'

@@ -6,10 +6,13 @@ import {
   compareGearForMember,
   equipGearForMember,
   executeCraftAndOwn,
+  filterArmoryGear,
   getEligibleMembers,
   getMemberTotals,
   isMemberEligibleForGear,
+  matchesBaseModelFilter,
   normalizeEffect,
+  normalizeMayoidoBaseModel,
   parseAndValidateImport,
   serializePlannerState,
   setMemberPlanStatus,
@@ -245,3 +248,124 @@ test('Equip action never equips Weapon to Fuuka and JSON round-trip preserves sa
   const bad = parseAndValidateImport('{"not":"valid"}');
   assert.equal(bad.ok, false);
 });
+
+test('Koromaru can never equip Footwear even with All or Koromaru Only restrictions', () => {
+  const state = createSeedState();
+  const koromaru = state.members.find((m) => m.id === 'koromaru')!;
+
+  // Starter loadout has no Footwear and EV is null
+  assert.equal(koromaru.equipped.Footwear, null);
+  assert.equal(getMemberTotals(koromaru, state.gear).ev, null);
+
+  const allFootwear: GearItem = {
+    id: 'test-all-boots',
+    name: 'Universal Boots',
+    slot: 'Footwear',
+    source: 'Equipped Baseline',
+    restriction: 'All',
+    ev: 120,
+    owned: true,
+  };
+  const koroFootwear: GearItem = {
+    id: 'test-koro-boots',
+    name: 'Dog Boots',
+    slot: 'Footwear',
+    source: 'Equipped Baseline',
+    restriction: 'Koromaru Only',
+    ev: 120,
+    owned: true,
+  };
+
+  assert.equal(isMemberEligibleForGear(koromaru, allFootwear), false);
+  assert.equal(isMemberEligibleForGear(koromaru, koroFootwear), false);
+  assert.equal(
+    getEligibleMembers(state.members, allFootwear).some((m) => m.id === 'koromaru'),
+    false
+  );
+  assert.deepEqual(getEligibleMembers(state.members, koroFootwear), []);
+
+  // Equip attempt is a no-op for Koromaru on Footwear
+  const withTestGear = { ...state, gear: [...state.gear, allFootwear] };
+  const afterEquip = equipGearForMember(withTestGear, allFootwear.id, 'koromaru');
+  assert.equal(
+    afterEquip.members.find((m) => m.id === 'koromaru')!.equipped.Footwear,
+    null
+  );
+
+  // Import sanitizer strips any legacy Footwear equipped on Koromaru
+  const legacyPayload = JSON.parse(serializePlannerState(withTestGear));
+  const legacyKoro = legacyPayload.members.find((m: { id: string }) => m.id === 'koromaru');
+  legacyKoro.equipped.Footwear = allFootwear.id;
+  const imported = parseAndValidateImport(JSON.stringify(legacyPayload));
+  assert.equal(imported.ok, true);
+  if (imported.ok) {
+    assert.equal(
+      imported.state.members.find((m) => m.id === 'koromaru')!.equipped.Footwear,
+      null
+    );
+  }
+});
+
+test('Base Model filter matches Nihil White Model across baseModelId, legacy recipe entries, and duplicate names', () => {
+  const state = createSeedState();
+  const solver = solveCraftability(state);
+
+  // Seed data: Lucifer's Blade matches Nihil White Model (bm-nihil-white)
+  const seedMatches = filterArmoryGear(state, solver, {
+    activeShop: 'Mayoido Antiques',
+    slotFilter: 'all',
+    memberFilter: 'all',
+    restrictionFilter: 'all',
+    baseModelFilter: 'bm-nihil-white',
+    craftableOnly: false,
+    affordableOnly: false,
+    searchQuery: '',
+  });
+  assert.deepEqual(
+    seedMatches.map((g) => g.id),
+    ['may-lucifers-blade']
+  );
+
+  // Legacy/custom gear where Nihil White Model was placed inside recipe instead of baseModelId
+  const recipePlacedGear: GearItem = {
+    id: 'custom-white-sword',
+    name: 'Messiah Edge',
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['mc'],
+    atk: 410,
+    acc: 99,
+    baseModelId: null,
+    recipe: [
+      { resourceId: 'bm-nihil-white', quantity: 1 },
+      { resourceId: 'res-diamond', quantity: 2 },
+    ],
+    owned: false,
+  };
+
+  assert.equal(
+    matchesBaseModelFilter(recipePlacedGear, 'bm-nihil-white', state.resources),
+    true
+  );
+
+  // Normalization promotes Base Model from recipe into baseModelId cleanly
+  const normalized = normalizeMayoidoBaseModel(recipePlacedGear, state.resources);
+  assert.equal(normalized.baseModelId, 'bm-nihil-white');
+  assert.deepEqual(normalized.recipe, [{ resourceId: 'res-diamond', quantity: 2 }]);
+
+  // Duplicate Base Model resource with the same name also matches
+  const dupRes = {
+    id: 'res-dup-white',
+    name: 'Nihil White Model',
+    category: 'Base Models' as const,
+    owned: 1,
+  };
+  const resourcesWithDup = [...state.resources, dupRes];
+  const lucifer = state.gear.find((g) => g.id === 'may-lucifers-blade')!;
+  assert.equal(
+    matchesBaseModelFilter(lucifer, dupRes.id, resourcesWithDup),
+    true
+  );
+});
+
+

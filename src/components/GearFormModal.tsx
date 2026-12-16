@@ -149,7 +149,7 @@ export const GearFormModal: React.FC<GearFormModalProps> = ({
     if (recipe.length >= 4) return;
     const firstAvailable =
       nonBaseResources.find((r) => !recipe.some((ing) => ing.resourceId === r.id)) ??
-      resources[0];
+      nonBaseResources[0];
     if (!firstAvailable) return;
     setRecipe((prev) => [...prev, { resourceId: firstAvailable.id, quantity: 1 }]);
   };
@@ -287,7 +287,13 @@ export const GearFormModal: React.FC<GearFormModalProps> = ({
               <select
                 id="gear-slot-select"
                 value={slot}
-                onChange={(e) => setSlot(e.target.value as EquipSlot)}
+                onChange={(e) => {
+                  const nextSlot = e.target.value as EquipSlot;
+                  setSlot(nextSlot);
+                  if (nextSlot === 'Footwear' && restriction === 'Koromaru Only') {
+                    setRestriction('All Humans');
+                  }
+                }}
                 className="w-full bg-[#050B18] border border-[#1D3A6E] px-3 py-2 text-sm text-white focus:border-[#00D8FF]"
               >
                 {SLOTS.map((s) => (
@@ -465,16 +471,23 @@ export const GearFormModal: React.FC<GearFormModalProps> = ({
                 </label>
                 <select
                   id="gear-restriction-select"
-                  value={restriction}
+                  value={slot === 'Footwear' && restriction === 'Koromaru Only' ? 'All Humans' : restriction}
                   onChange={(e) => setRestriction(e.target.value as RestrictionTag)}
                   className="w-full sm:w-72 bg-[#050B18] border border-[#1D3A6E] px-3 py-2 text-sm text-white focus:border-[#00D8FF]"
                 >
-                  {RESTRICTIONS.map((r) => (
+                  {RESTRICTIONS.filter(
+                    (r) => !(slot === 'Footwear' && r === 'Koromaru Only')
+                  ).map((r) => (
                     <option key={r} value={r}>
                       {r}
                     </option>
                   ))}
                 </select>
+                {slot === 'Footwear' && (
+                  <p className="mt-1.5 text-xs text-[#6B8FBC]">
+                    Koromaru cannot equip Footwear (automatically excluded).
+                  </p>
+                )}
               </div>
             ) : (
               <p className="text-xs text-[#8FB3D9]">
@@ -615,11 +628,15 @@ export const GearFormModal: React.FC<GearFormModalProps> = ({
                       }}
                       className="flex-1 bg-[#050B18] border border-[#1D3A6E] px-3 py-1.5 text-xs text-white focus:border-[#00D8FF]"
                     >
-                      {resources.map((r) => (
-                        <option key={r.id} value={r.id}>
-                          {r.name} ({r.category} · Owned: {r.owned})
-                        </option>
-                      ))}
+                      {resources
+                        .filter(
+                          (r) => r.category !== 'Base Models' || r.id === ing.resourceId
+                        )
+                        .map((r) => (
+                          <option key={r.id} value={r.id}>
+                            {r.name} ({r.category} · Owned: {r.owned})
+                          </option>
+                        ))}
                     </select>
                     <input
                       type="number"

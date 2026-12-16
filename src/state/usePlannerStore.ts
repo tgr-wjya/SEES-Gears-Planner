@@ -4,6 +4,7 @@ import {
   equipGearForMember,
   executeCraftAndOwn,
   normalizeEffect,
+  normalizeMayoidoBaseModel,
   parseAndValidateImport,
   sanitizeOptionalNumber,
   setMemberPlanStatus,
@@ -92,6 +93,10 @@ export function usePlannerStore() {
       if (!gear || !member) return;
       if (gear.slot === 'Weapon' && (member.id === 'fuuka' || member.isNavigator)) {
         pushToast('error', 'Invalid equipment', 'Fuuka is a navigator and cannot equip weapons.');
+        return;
+      }
+      if (gear.slot === 'Footwear' && (member.id === 'koromaru' || member.tags.includes('koromaru'))) {
+        pushToast('error', 'Invalid equipment', 'Koromaru cannot equip footwear.');
         return;
       }
       setState((prev) => equipGearForMember(prev, gearId, memberId));
@@ -222,9 +227,13 @@ export function usePlannerStore() {
             ? (payload.memberIds ?? []).filter((id) => id !== 'fuuka')
             : undefined,
         restriction:
-          payload.slot === 'Armor' || payload.slot === 'Footwear'
+          payload.slot === 'Armor'
             ? payload.restriction ?? 'All'
-            : undefined,
+            : payload.slot === 'Footwear'
+              ? payload.restriction === 'Koromaru Only'
+                ? 'All Humans'
+                : payload.restriction ?? 'All'
+              : undefined,
         baseModelId:
           payload.source === 'Mayoido Antiques' ? payload.baseModelId ?? null : null,
         recipe:
@@ -237,12 +246,15 @@ export function usePlannerStore() {
       };
 
       const isEdit = Boolean(payload.id);
-      setState((prev) => ({
-        ...prev,
-        gear: isEdit
-          ? prev.gear.map((g) => (g.id === cleanGear.id ? cleanGear : g))
-          : [cleanGear, ...prev.gear],
-      }));
+      setState((prev) => {
+        const normalizedGear = normalizeMayoidoBaseModel(cleanGear, prev.resources);
+        return {
+          ...prev,
+          gear: isEdit
+            ? prev.gear.map((g) => (g.id === normalizedGear.id ? normalizedGear : g))
+            : [normalizedGear, ...prev.gear],
+        };
+      });
       pushToast(
         'success',
         isEdit ? `Updated ${cleanGear.name}` : `Added ${cleanGear.name}`,

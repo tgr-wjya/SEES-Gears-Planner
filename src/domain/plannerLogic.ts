@@ -60,6 +60,14 @@ export function isMemberEligibleForGear(
     return true;
   }
 
+  // Hard domain rule: Koromaru cannot equip Footwear.
+  if (
+    gear.slot === 'Footwear' &&
+    (member.id === 'koromaru' || member.tags.includes('koromaru'))
+  ) {
+    return false;
+  }
+
   // Armor & Footwear resolve restriction tags
   const restriction = gear.restriction ?? 'All';
   switch (restriction) {
@@ -103,6 +111,9 @@ export function getMemberEquippedGear(
   if (slot === 'Weapon' && (member.id === 'fuuka' || member.isNavigator)) {
     return null;
   }
+  if (slot === 'Footwear' && (member.id === 'koromaru' || member.tags.includes('koromaru'))) {
+    return null;
+  }
   return getGearById(gearList, member.equipped[slot]);
 }
 
@@ -113,7 +124,7 @@ export function getMemberTotals(
   atk: number | null;
   acc: number | null;
   def: number;
-  ev: number;
+  ev: number | null;
   effects: { slot: EquipSlot; gearName: string; effect: string }[];
 } {
   const weapon = getMemberEquippedGear(member, 'Weapon', gearList);
@@ -137,12 +148,13 @@ export function getMemberTotals(
   }
 
   const isNav = member.id === 'fuuka' || Boolean(member.isNavigator);
+  const isKoromaru = member.id === 'koromaru' || member.tags.includes('koromaru');
 
   return {
     atk: isNav ? null : (weapon?.atk ?? 0),
     acc: isNav ? null : (weapon?.acc ?? 0),
     def: armor?.def ?? 0,
-    ev: footwear?.ev ?? 0,
+    ev: isKoromaru ? null : (footwear?.ev ?? 0),
     effects,
   };
 }
@@ -697,10 +709,11 @@ export function solveCraftability(state: PlannerState): CraftabilitySolverResult
 
 export function canGearFitInFreeStock(
   state: PlannerState,
-  gear: GearItem
+  gear: GearItem,
+  existingSolver?: CraftabilitySolverResult
 ): boolean {
   if (gear.source !== 'Mayoido Antiques') return false;
-  const solver = solveCraftability(state);
+  const solver = existingSolver ?? solveCraftability(state);
   const reqs = getGearMaterialRequirements(gear);
   if (reqs.length === 0) return true;
   const isReserved = state.reservedGearIds.includes(gear.id);
@@ -711,6 +724,142 @@ export function canGearFitInFreeStock(
     const free = acct?.free ?? 0;
     const available = isReserved ? Math.min(owned, free + req.quantity) : free;
     return available >= req.quantity;
+  });
+}
+
+/**
+ * Ensures Mayoido Antiques gear that has a Base Model listed inside `recipe`
+ * instead of `baseModelId` promotes it cleanly to `baseModelId`.
+ */
+export function normalizeMayoidoBaseModel(
+  gear: GearItem,
+  resources: PlannerState['resources']
+): GearItem {
+  if (gear.source !== 'Mayoido Antiques') return gear;
+  if (gear.baseModelId || !Array.isArray(gear.recipe) || gear.recipe.length === 0) {
+    return gear;
+  }
+
+  const baseModelIds = new Set(
+    resources.filter((r) => r.category === 'Base Models').map((r) => r.id)
+  );
+  const idx = gear.recipe.findIndex(
+    (ing) => ing.quantity > 0 && baseModelIds.has(ing.resourceId)
+  );
+  if (idx === -1) return gear;
+
+  const promoted = gear.recipe[idx];
+  const nextRecipe = gear.recipe
+    .map((ing, i) =>
+      i === idx ? { ...ing, quantity: ing.quantity - 1 } : ing
+    )
+    .filter((ing) => ing.quantity > 0);
+
+  return {
+    ...gear,
+    baseModelId: promoted.resourceId,
+    recipe: nextRecipe,
+  };
+}
+
+/**
+ * Checks whether a gear item uses a given Base Model resource.
+ * Matches direct `baseModelId`, legacy `recipe` references, or duplicate Base Model
+ * resources with the same normalized name.
+ */
+export function matchesBaseModelFilter(
+  gear: GearItem,
+  baseModelId: string,
+  resources: PlannerState['resources']
+): boolean {
+  if (!baseModelId || baseModelId === 'all') return true;
+  if (gear.source !== 'Mayoido Antiques') return false;
+
+  if (gear.baseModelId === baseModelId) return true;
+  if (
+    Array.isArray(gear.recipe) &&
+    gear.recipe.some((ing) => ing.resourceId === baseModelId && ing.quantity > 0)
+  ) {
+    return true;
+  }
+
+  // Fallback: match by normalized resource name in case a duplicate Base Model resource exists
+  const targetResource = resources.find((r) => r.id === baseModelId);
+  if (!targetResource) return false;
+  const targetName = targetResource.name.trim().toLowerCase();
+  if (!targetName) return false;
+
+  const matchingIds = new Set(
+    resources
+      .filter((r) => r.name.trim().toLowerCase() === targetName)
+      .map((r) => r.id)
+  );
+
+  if (gear.baseModelId && matchingIds.has(gear.baseModelId)) return true;
+  return (
+    Array.isArray(gear.recipe) &&
+    gear.recipe.some((ing) => ing.quantity > 0 && matchingIds.has(ing.resourceId))
+  );
+}
+
+export interface ArmoryFilterOptions {
+  activeShop: GearItem['source'];
+  slotFilter: EquipSlot | 'all';
+  memberFilter: MemberId | 'all';
+  restrictionFilter: GearItem['restriction'] | 'all';
+  baseModelFilter: string;
+  craftableOnly: boolean;
+  affordableOnly: boolean;
+  searchQuery: string;
+}
+
+export function filterArmoryGear(
+  state: PlannerState,
+  solver: CraftabilitySolverResult,
+  filters: ArmoryFilterOptions
+): GearItem[] {
+  const q = filters.searchQuery.trim().toLowerCase();
+  const resourceNameById = new Map(state.resources.map((r) => [r.id, r.name]));
+
+  return state.gear.filter((gear) => {
+    if (gear.source !== filters.activeShop) return false;
+    if (filters.slotFilter !== 'all' && gear.slot !== filters.slotFilter) return false;
+
+    if (filters.memberFilter !== 'all') {
+      const mem = state.members.find((m) => m.id === filters.memberFilter);
+      if (!mem || !isMemberEligibleForGear(mem, gear)) return false;
+    }
+
+    if (filters.restrictionFilter && filters.restrictionFilter !== 'all') {
+      if (gear.slot === 'Weapon') return false;
+      const effectiveRestriction =
+        gear.slot === 'Accessory' ? 'All' : (gear.restriction ?? 'All');
+      if (effectiveRestriction !== filters.restrictionFilter) return false;
+    }
+
+    if (filters.activeShop === 'Mayoido Antiques' && filters.baseModelFilter !== 'all') {
+      if (!matchesBaseModelFilter(gear, filters.baseModelFilter, state.resources)) {
+        return false;
+      }
+    }
+
+    if (filters.activeShop === 'Mayoido Antiques' && filters.craftableOnly) {
+      if (!canGearFitInFreeStock(state, gear, solver)) return false;
+    }
+
+    if (filters.activeShop === 'Tatsumi Police Station' && filters.affordableOnly) {
+      if (!isPoliceGearAffordable(gear, state.yen)) return false;
+    }
+
+    if (q) {
+      const reqNames = getGearMaterialRequirements(gear)
+        .map((r) => resourceNameById.get(r.resourceId) ?? '')
+        .join(' ');
+      const haystack = `${gear.name} ${gear.effect ?? ''} ${gear.notes ?? ''} ${reqNames}`.toLowerCase();
+      if (!haystack.includes(q)) return false;
+    }
+
+    return true;
   });
 }
 
@@ -889,25 +1038,12 @@ export function parseAndValidateImport(
       equipped: {
         Weapon: m.id === 'fuuka' || m.isNavigator ? null : (m.equipped?.Weapon ?? null),
         Armor: m.equipped?.Armor ?? null,
-        Footwear: m.equipped?.Footwear ?? null,
+        Footwear:
+          m.id === 'koromaru' || m.tags?.includes('koromaru')
+            ? null
+            : (m.equipped?.Footwear ?? null),
         Accessory: m.equipped?.Accessory ?? null,
       },
-    }));
-
-    const cleanGear: GearItem[] = parsed.gear.map((g: GearItem) => ({
-      ...g,
-      atk: g.slot === 'Weapon' ? sanitizeOptionalNumber(g.atk) : null,
-      acc: g.slot === 'Weapon' ? sanitizeOptionalNumber(g.acc) : null,
-      def: g.slot === 'Armor' ? sanitizeOptionalNumber(g.def) : null,
-      ev: g.slot === 'Footwear' ? sanitizeOptionalNumber(g.ev) : null,
-      effect: normalizeEffect(g.effect),
-      priceYen:
-        g.source === 'Tatsumi Police Station' ? sanitizeOptionalNumber(g.priceYen) : null,
-      memberIds:
-        g.slot === 'Weapon'
-          ? (g.memberIds ?? []).filter((id) => id !== 'fuuka')
-          : undefined,
-      owned: Boolean(g.owned),
     }));
 
     const cleanResources = parsed.resources.map((r: PlannerState['resources'][number]) => ({
@@ -916,6 +1052,31 @@ export function parseAndValidateImport(
       buyCostYen: sanitizeOptionalNumber(r.buyCostYen),
       sourceNote: r.sourceNote?.trim() ? r.sourceNote.trim() : null,
     }));
+
+    const cleanGear: GearItem[] = parsed.gear.map((g: GearItem) =>
+      normalizeMayoidoBaseModel(
+        {
+          ...g,
+          atk: g.slot === 'Weapon' ? sanitizeOptionalNumber(g.atk) : null,
+          acc: g.slot === 'Weapon' ? sanitizeOptionalNumber(g.acc) : null,
+          def: g.slot === 'Armor' ? sanitizeOptionalNumber(g.def) : null,
+          ev: g.slot === 'Footwear' ? sanitizeOptionalNumber(g.ev) : null,
+          effect: normalizeEffect(g.effect),
+          priceYen:
+            g.source === 'Tatsumi Police Station' ? sanitizeOptionalNumber(g.priceYen) : null,
+          memberIds:
+            g.slot === 'Weapon'
+              ? (g.memberIds ?? []).filter((id) => id !== 'fuuka')
+              : undefined,
+          restriction:
+            g.slot === 'Footwear' && g.restriction === 'Koromaru Only'
+              ? 'All Humans'
+              : g.restriction,
+          owned: Boolean(g.owned),
+        },
+        cleanResources
+      )
+    );
 
     return {
       ok: true,
