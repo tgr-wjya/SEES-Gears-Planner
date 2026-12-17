@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { applyAsRefinedCatalogUpdate, createSeedState } from './seedData';
+import {
+  applyAsRefinedCatalogUpdate,
+  applyCatalogUpdates,
+  createSeedState,
+} from './seedData';
 import {
   clampYen,
   compareGearForMember,
@@ -461,6 +465,110 @@ test('All 14 AS Refined Material Mayoido items are present with exact stats/reci
     false
   );
 });
+
+test('All 15 Prime Nihil Blade & Prime Nihil Cloth items are present and migrate cleanly from v2 saves', () => {
+  const seed = createSeedState();
+  const solver = solveCraftability(seed);
+
+  const primeBlades = filterArmoryGear(seed, solver, {
+    activeShop: 'Mayoido Antiques',
+    slotFilter: 'all',
+    memberFilter: 'all',
+    restrictionFilter: 'all',
+    baseModelFilter: 'bm-prime-nihil-blade',
+    craftableOnly: false,
+    affordableOnly: false,
+    searchQuery: '',
+  });
+  assert.equal(primeBlades.length, 8);
+
+  const primeClothes = filterArmoryGear(seed, solver, {
+    activeShop: 'Mayoido Antiques',
+    slotFilter: 'all',
+    memberFilter: 'all',
+    restrictionFilter: 'all',
+    baseModelFilter: 'bm-prime-nihil-cloth',
+    craftableOnly: false,
+    affordableOnly: false,
+    searchQuery: '',
+  });
+  assert.equal(primeClothes.length, 7);
+
+  const byName = new Map([...primeBlades, ...primeClothes].map((g) => [g.name, g]));
+  assert.equal(byName.get('Kaneshige')?.atk, 300);
+  assert.equal(byName.get("Maki's Resolve")?.atk, 314);
+  assert.equal(byName.get('Qingdi Blade')?.atk, 270);
+  assert.equal(byName.get('Double Ziggurat')?.atk, 300);
+  assert.equal(byName.get('Brionac')?.atk, 270);
+  assert.equal(byName.get('Kyriotes')?.atk, 270);
+  assert.equal(byName.get("Tyrant's Knife")?.atk, 285);
+  assert.equal(byName.get('Tonbo-kiri')?.atk, 330);
+  assert.equal(byName.get('Rune Vest')?.def, 255);
+  assert.equal(byName.get('Rune Vest')?.restriction, 'All Humans');
+  assert.equal(byName.get('Fairy Cloak')?.def, 240);
+  assert.equal(byName.get('Golden Dress')?.def, 280);
+  assert.equal(byName.get('Star Dog Suit')?.def, 255);
+  assert.equal(byName.get('Dragon Boots')?.ev, 108);
+  assert.equal(byName.get('Fallen Angel Heels')?.ev, 108);
+  assert.equal(byName.get('Proto Butterfly')?.ev, 30);
+
+  // Migrate a saved v2 state that already has custom Silver Quartz stock
+  const v2State = {
+    ...seed,
+    version: 2,
+    resources: [
+      ...seed.resources.filter(
+        (r) =>
+          r.id !== 'bm-prime-nihil-blade' &&
+          r.id !== 'bm-prime-nihil-cloth' &&
+          r.id !== 'res-silver-quartz'
+      ),
+      {
+        id: 'custom-silver-quartz',
+        name: 'Silver Quartz',
+        category: 'Gems & Materials' as const,
+        owned: 9,
+      },
+    ],
+    gear: seed.gear.filter(
+      (g) =>
+        g.baseModelId !== 'bm-prime-nihil-blade' &&
+        g.baseModelId !== 'bm-prime-nihil-cloth'
+    ),
+  };
+
+  const migrated = applyCatalogUpdates(v2State);
+  assert.equal(migrated.version, 3);
+  assert.equal(
+    migrated.resources.find((r) => r.name === 'Silver Quartz')?.owned,
+    9
+  );
+  assert.equal(
+    migrated.resources.find((r) => r.name === 'Prime Nihil Blade')?.owned,
+    0
+  );
+  assert.equal(
+    migrated.resources.find((r) => r.name === 'Prime Nihil Cloth')?.owned,
+    0
+  );
+
+  const qingdi = migrated.gear.find((g) => g.name === 'Qingdi Blade')!;
+  assert.equal(
+    qingdi.recipe?.find((ing) => ing.resourceId === 'custom-silver-quartz')?.quantity,
+    3
+  );
+
+  // Idempotent on second call
+  const afterDelete = {
+    ...migrated,
+    gear: migrated.gear.filter((g) => g.name !== 'Proto Butterfly'),
+  };
+  assert.equal(
+    applyCatalogUpdates(afterDelete).gear.some((g) => g.name === 'Proto Butterfly'),
+    false
+  );
+});
+
 
 
 

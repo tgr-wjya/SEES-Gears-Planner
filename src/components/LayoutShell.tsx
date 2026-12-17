@@ -2,7 +2,7 @@ import React from 'react';
 import {
   Boxes,
   Compass,
-  Database,
+  FileSpreadsheet,
   Shield,
   Swords,
   Users,
@@ -159,8 +159,8 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             onClick={onOpenDataModal}
             className="w-full flex items-center justify-center gap-2 px-3.5 py-2.5 text-xs font-bold uppercase tracking-wider border border-[#1E3D75] bg-[#09152B] text-[#DCEBFF] hover:border-[#00D8FF] hover:text-[#00D8FF] transition-colors whitespace-nowrap"
           >
-            <Database className="w-3.5 h-3.5" />
-            <span>Backup &amp; Reset</span>
+            <FileSpreadsheet className="w-3.5 h-3.5" />
+            <span>Export CSV &amp; Backup</span>
           </button>
         </div>
       </aside>
@@ -203,10 +203,12 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
             <button
               type="button"
               onClick={onOpenDataModal}
-              aria-label="Export or import JSON data"
-              className="px-3 py-1.5 text-xs font-bold uppercase tracking-wider border border-[#1E3D75] bg-[#09152B] text-[#DCEBFF] hover:border-[#00D8FF] hover:text-[#00D8FF] transition-colors whitespace-nowrap shrink-0"
+              aria-label="Export CSV or manage planner data"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider border border-[#1E3D75] bg-[#09152B] text-[#DCEBFF] hover:border-[#00D8FF] hover:text-[#00D8FF] transition-colors whitespace-nowrap shrink-0"
             >
-              JSON
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#00D8FF]" aria-hidden="true" />
+              <span className="hidden sm:inline">Export CSV</span>
+              <span className="sm:hidden">CSV</span>
             </button>
           </div>
         </header>

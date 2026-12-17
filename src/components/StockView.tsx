@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
+  Download,
   Edit3,
   Minus,
   Plus,
@@ -27,6 +28,7 @@ interface StockViewProps {
   onOpenAddResource: (defaultCategory: ResourceCategory) => void;
   onOpenEditResource: (resource: ResourceItem) => void;
   onDeleteResource: (resourceId: string) => void;
+  onOpenExportCsv: () => void;
 }
 
 const CATEGORIES: ResourceCategory[] = [
@@ -45,6 +47,7 @@ export const StockView: React.FC<StockViewProps> = ({
   onOpenAddResource,
   onOpenEditResource,
   onDeleteResource,
+  onOpenExportCsv,
 }) => {
   const [activeCategory, setActiveCategory] =
     useState<ResourceCategory>('Gems & Materials');
@@ -124,14 +127,25 @@ export const StockView: React.FC<StockViewProps> = ({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={() => onOpenAddResource(activeCategory)}
-            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#00D8FF] hover:bg-[#5BE6FF] text-[#050B18] font-display text-base font-extrabold uppercase tracking-wider transition-colors whitespace-nowrap shrink-0 p3r-clip-tab"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Add Resource</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenExportCsv}
+              className="inline-flex items-center justify-center gap-2 px-3.5 py-2.5 border border-[#244A8E] bg-[#09152B] hover:border-[#00D8FF] text-white font-display text-base font-bold uppercase tracking-wider transition-colors whitespace-nowrap shrink-0"
+            >
+              <Download className="w-4 h-4 text-[#00D8FF]" />
+              <span>Export CSV</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onOpenAddResource(activeCategory)}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#00D8FF] hover:bg-[#5BE6FF] text-[#050B18] font-display text-base font-extrabold uppercase tracking-wider transition-colors whitespace-nowrap shrink-0 p3r-clip-tab"
+            >
+              <Plus className="w-4 h-4" />
+              <span>Add Resource</span>
+            </button>
+          </div>
         </div>
 
         {/* Category Tabs */}

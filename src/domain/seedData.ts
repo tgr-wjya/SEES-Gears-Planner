@@ -161,6 +161,7 @@ export const SEED_RESOURCES: ResourceItem[] = [
   { id: 'res-onyx', name: 'Onyx', category: 'Gems & Materials', owned: 2, buyCostYen: 38000, sourceNote: 'Harabah Upper Floors' },
   { id: 'res-amethyst', name: 'Amethyst', category: 'Gems & Materials', owned: 5, buyCostYen: 18000, sourceNote: 'Yabbashah & Tziah' },
   { id: 'res-malachite', name: 'Malachite', category: 'Gems & Materials', owned: 8, buyCostYen: 12000, sourceNote: 'Common Tartarus Drops' },
+  { id: 'res-silver-quartz', name: 'Silver Quartz', category: 'Gems & Materials', owned: 0, buyCostYen: null, sourceNote: 'Tziah / Harabah Rare Shadows & Chests' },
   { id: 'res-gold-quartz', name: 'Gold Quartz', category: 'Gems & Materials', owned: 0, buyCostYen: null, sourceNote: 'Adamah Rare Shadows & Chests' },
 
   // Base Models
@@ -169,6 +170,8 @@ export const SEED_RESOURCES: ResourceItem[] = [
   { id: 'bm-nihil-ore', name: 'Nihil Ore', category: 'Base Models', owned: 2, buyCostYen: null, sourceNote: 'Harabah & Adamah Chests' },
   { id: 'bm-nihil-frame', name: 'Nihil Frame', category: 'Base Models', owned: 1, buyCostYen: null, sourceNote: 'Harabah Locked Chests' },
   { id: 'bm-nihil-white', name: 'Nihil White Model', category: 'Base Models', owned: 1, buyCostYen: null, sourceNote: 'Adamah Rare Chests' },
+  { id: 'bm-prime-nihil-blade', name: 'Prime Nihil Blade', category: 'Base Models', owned: 0, buyCostYen: null, sourceNote: 'Harabah / Adamah Rare Chests' },
+  { id: 'bm-prime-nihil-cloth', name: 'Prime Nihil Cloth', category: 'Base Models', owned: 0, buyCostYen: null, sourceNote: 'Harabah / Adamah Rare Chests' },
   { id: 'bm-as-refined-material', name: 'AS Refined Material', category: 'Base Models', owned: 0, buyCostYen: null, sourceNote: 'Mayoido Antiques / Late-Game Tartarus' },
 
   // Hearts & Valuables
@@ -593,6 +596,230 @@ export const SEED_GEAR: GearItem[] = [
     ],
     owned: false,
   },
+  {
+    id: 'may-kaneshige',
+    name: 'Kaneshige',
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['mc'],
+    atk: 300,
+    acc: 95,
+    effect: '+High Counter (high likelihood to Repel physical attacks)',
+    baseModelId: 'bm-prime-nihil-blade',
+    recipe: [{ resourceId: 'res-gold-quartz', quantity: 2 }],
+    owned: false,
+  },
+  {
+    id: 'may-makis-resolve',
+    name: "Maki's Resolve",
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['yukari'],
+    atk: 314,
+    acc: 88,
+    effect: '+Shock (high)',
+    baseModelId: 'bm-prime-nihil-blade',
+    recipe: [{ resourceId: 'res-diamond', quantity: 5 }],
+    owned: false,
+  },
+  {
+    id: 'may-qingdi-blade',
+    name: 'Qingdi Blade',
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['junpei'],
+    atk: 270,
+    acc: 92,
+    effect: '+Critical rate up (high)',
+    baseModelId: 'bm-prime-nihil-blade',
+    recipe: [
+      { resourceId: 'res-garnet', quantity: 5 },
+      { resourceId: 'res-silver-quartz', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-double-ziggurat',
+    name: 'Double Ziggurat',
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['akihiko'],
+    atk: 300,
+    acc: 97,
+    effect: '+Strike Amp',
+    baseModelId: 'bm-prime-nihil-blade',
+    recipe: [
+      { resourceId: 'res-opal', quantity: 3 },
+      { resourceId: 'res-silver-quartz', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-brionac',
+    name: 'Brionac',
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['mitsuru'],
+    atk: 270,
+    acc: 95,
+    effect: 'Agility+5/+Ice Boost',
+    baseModelId: 'bm-prime-nihil-blade',
+    recipe: [
+      { resourceId: 'res-garnet', quantity: 5 },
+      { resourceId: 'res-silver-quartz', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-kyriotes',
+    name: 'Kyriotes',
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['aigis'],
+    atk: 270,
+    acc: 90,
+    effect: '+Auto Masuku (temporarily boosts Accuracy/Evasion of all allies)',
+    baseModelId: 'bm-prime-nihil-blade',
+    recipe: [
+      { resourceId: 'res-garnet', quantity: 5 },
+      { resourceId: 'res-silver-quartz', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-tyrants-knife',
+    name: "Tyrant's Knife",
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['koromaru'],
+    atk: 285,
+    acc: 96,
+    effect: 'Magic+7/+Dark Boost',
+    baseModelId: 'bm-prime-nihil-blade',
+    recipe: [
+      { resourceId: 'res-opal', quantity: 3 },
+      { resourceId: 'res-silver-quartz', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-tonbo-kiri',
+    name: 'Tonbo-kiri',
+    slot: 'Weapon',
+    source: 'Mayoido Antiques',
+    memberIds: ['ken'],
+    atk: 330,
+    acc: 94,
+    effect: '+Unshaken Will (protects the user from mental ailments)',
+    baseModelId: 'bm-prime-nihil-blade',
+    recipe: [
+      { resourceId: 'res-diamond', quantity: 5 },
+      { resourceId: 'res-gold-quartz', quantity: 2 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-rune-vest',
+    name: 'Rune Vest',
+    slot: 'Armor',
+    source: 'Mayoido Antiques',
+    restriction: 'All Humans',
+    def: 255,
+    effect: '+Light evasion (high)',
+    baseModelId: 'bm-prime-nihil-cloth',
+    recipe: [{ resourceId: 'res-emerald', quantity: 5 }],
+    owned: false,
+  },
+  {
+    id: 'may-fairy-cloak',
+    name: 'Fairy Cloak',
+    slot: 'Armor',
+    source: 'Mayoido Antiques',
+    restriction: 'Male',
+    def: 240,
+    effect: '+Reduce magic dmg (med)',
+    baseModelId: 'bm-prime-nihil-cloth',
+    recipe: [
+      { resourceId: 'res-garnet', quantity: 5 },
+      { resourceId: 'res-silver-quartz', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-golden-dress',
+    name: 'Golden Dress',
+    slot: 'Armor',
+    source: 'Mayoido Antiques',
+    restriction: 'Female',
+    def: 280,
+    effect: '+Reduce Elec dmg (high)',
+    baseModelId: 'bm-prime-nihil-cloth',
+    recipe: [
+      { resourceId: 'res-garnet', quantity: 5 },
+      { resourceId: 'res-gold-quartz', quantity: 1 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-star-dog-suit',
+    name: 'Star Dog Suit',
+    slot: 'Armor',
+    source: 'Mayoido Antiques',
+    restriction: 'Koromaru Only',
+    def: 255,
+    effect: '+Shift Amp (raises Attack when on the receiving end of a Shift)',
+    baseModelId: 'bm-prime-nihil-cloth',
+    recipe: [
+      { resourceId: 'res-garnet', quantity: 5 },
+      { resourceId: 'res-opal', quantity: 3 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-dragon-boots',
+    name: 'Dragon Boots',
+    slot: 'Footwear',
+    source: 'Mayoido Antiques',
+    restriction: 'Male',
+    ev: 108,
+    effect: '+Auto Tarukabellion (increases Attack and critical rate)',
+    baseModelId: 'bm-prime-nihil-cloth',
+    recipe: [
+      { resourceId: 'res-emerald', quantity: 3 },
+      { resourceId: 'res-gold-quartz', quantity: 1 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-fallen-angel-heels',
+    name: 'Fallen Angel Heels',
+    slot: 'Footwear',
+    source: 'Mayoido Antiques',
+    restriction: 'Female',
+    ev: 108,
+    effect: '+Fire evasion (high)',
+    baseModelId: 'bm-prime-nihil-cloth',
+    recipe: [
+      { resourceId: 'res-emerald', quantity: 3 },
+      { resourceId: 'res-gold-quartz', quantity: 1 },
+    ],
+    owned: false,
+  },
+  {
+    id: 'may-proto-butterfly',
+    name: 'Proto Butterfly',
+    slot: 'Footwear',
+    source: 'Mayoido Antiques',
+    restriction: 'Aigis Only',
+    ev: 30,
+    effect: '+Null Light',
+    baseModelId: 'bm-prime-nihil-cloth',
+    recipe: [
+      { resourceId: 'res-emerald', quantity: 3 },
+      { resourceId: 'res-opal', quantity: 3 },
+    ],
+    owned: false,
+  },
 
   // ==========================================
   // TATSUMI POLICE STATION (Purchased with Yen)
@@ -995,7 +1222,7 @@ export const SEED_GEAR: GearItem[] = [
   },
 ];
 
-export const CURRENT_CATALOG_VERSION = 2;
+export const CURRENT_CATALOG_VERSION = 3;
 
 const AS_REFINED_GEAR_IDS = new Set([
   'may-sabazios',
@@ -1035,13 +1262,43 @@ const AS_REFINED_RESOURCE_IDS = new Set([
   'hv-sacrifice-god-wrap',
 ]);
 
-/**
- * One-time idempotent v1 -> v2 catalog sync so existing localStorage saves
- * receive the 14 AS Refined Material Mayoido entries and missing materials
- * without losing user loadouts, plans, Yen, or resource stock counts.
- */
-export function applyAsRefinedCatalogUpdate(state: PlannerState): PlannerState {
-  if ((state.version ?? 1) >= CURRENT_CATALOG_VERSION) {
+const PRIME_NIHIL_GEAR_IDS = new Set([
+  'may-kaneshige',
+  'may-makis-resolve',
+  'may-qingdi-blade',
+  'may-double-ziggurat',
+  'may-brionac',
+  'may-kyriotes',
+  'may-tyrants-knife',
+  'may-tonbo-kiri',
+  'may-rune-vest',
+  'may-fairy-cloak',
+  'may-golden-dress',
+  'may-star-dog-suit',
+  'may-dragon-boots',
+  'may-fallen-angel-heels',
+  'may-proto-butterfly',
+]);
+
+const PRIME_NIHIL_RESOURCE_IDS = new Set([
+  'bm-prime-nihil-blade',
+  'bm-prime-nihil-cloth',
+  'res-silver-quartz',
+  'res-gold-quartz',
+  'res-diamond',
+  'res-garnet',
+  'res-opal',
+  'res-emerald',
+]);
+
+function applyCatalogBatch(
+  state: PlannerState,
+  targetVersion: number,
+  resourceIds: Set<string>,
+  gearIds: Set<string>,
+  baseModelResourceIds: Set<string>
+): PlannerState {
+  if ((state.version ?? 1) >= targetVersion) {
     return state;
   }
 
@@ -1049,14 +1306,14 @@ export function applyAsRefinedCatalogUpdate(state: PlannerState): PlannerState {
   const resourceIdMap = new Map<string, string>();
 
   for (const seedRes of SEED_RESOURCES) {
-    if (!AS_REFINED_RESOURCE_IDS.has(seedRes.id)) continue;
+    if (!resourceIds.has(seedRes.id)) continue;
     const existing =
       nextResources.find((r) => r.id === seedRes.id) ??
       nextResources.find(
         (r) => r.name.trim().toLowerCase() === seedRes.name.trim().toLowerCase()
       );
     if (existing) {
-      if (seedRes.id === 'bm-as-refined-material' && existing.category !== 'Base Models') {
+      if (baseModelResourceIds.has(seedRes.id) && existing.category !== 'Base Models') {
         existing.category = 'Base Models';
       }
       resourceIdMap.set(seedRes.id, existing.id);
@@ -1074,7 +1331,7 @@ export function applyAsRefinedCatalogUpdate(state: PlannerState): PlannerState {
     recipe: g.recipe ? g.recipe.map((ing) => ({ ...ing })) : undefined,
   }));
 
-  const batchItems = SEED_GEAR.filter((g) => AS_REFINED_GEAR_IDS.has(g.id));
+  const batchItems = SEED_GEAR.filter((g) => gearIds.has(g.id));
 
   for (const item of batchItems) {
     const mappedItem: GearItem = {
@@ -1111,10 +1368,40 @@ export function applyAsRefinedCatalogUpdate(state: PlannerState): PlannerState {
 
   return {
     ...state,
-    version: CURRENT_CATALOG_VERSION,
+    version: targetVersion,
     resources: nextResources,
     gear: nextGear,
   };
+}
+
+/**
+ * One-time idempotent v1 -> v2 catalog sync (AS Refined Material batch).
+ */
+export function applyAsRefinedCatalogUpdate(state: PlannerState): PlannerState {
+  return applyCatalogBatch(
+    state,
+    2,
+    AS_REFINED_RESOURCE_IDS,
+    AS_REFINED_GEAR_IDS,
+    new Set(['bm-as-refined-material'])
+  );
+}
+
+/**
+ * Sequential idempotent catalog sync (v1 -> v2 -> v3) so existing localStorage
+ * saves receive newly added Mayoido gear batches and missing materials at 0 owned
+ * without losing user loadouts, plans, Yen, or resource stock counts.
+ */
+export function applyCatalogUpdates(state: PlannerState): PlannerState {
+  let next = applyAsRefinedCatalogUpdate(state);
+  next = applyCatalogBatch(
+    next,
+    3,
+    PRIME_NIHIL_RESOURCE_IDS,
+    PRIME_NIHIL_GEAR_IDS,
+    new Set(['bm-prime-nihil-blade', 'bm-prime-nihil-cloth'])
+  );
+  return next;
 }
 
 export function createSeedState(): PlannerState {

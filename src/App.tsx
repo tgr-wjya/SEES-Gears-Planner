@@ -8,6 +8,7 @@ import { ResourceFormModal } from './components/ResourceFormModal';
 import { RosterView } from './components/RosterView';
 import { StockView } from './components/StockView';
 import { TacticsView } from './components/TacticsView';
+import { CsvExportMode } from './domain/csvExport';
 import {
   EquipSlot,
   GearItem,
@@ -69,7 +70,10 @@ export default function App() {
     defaultCategory: ResourceCategory;
   }>({ open: false, editingResource: null, defaultCategory: 'Gems & Materials' });
 
-  const [dataModalOpen, setDataModalOpen] = useState(false);
+  const [dataModalState, setDataModalState] = useState<{
+    open: boolean;
+    initialMode: CsvExportMode;
+  }>({ open: false, initialMode: 'priority-brief' });
 
   const inspectedGear = inspectedGearId
     ? state.gear.find((g) => g.id === inspectedGearId) ?? null
@@ -107,7 +111,9 @@ export default function App() {
       yen={state.yen}
       onChangeYen={setYen}
       solver={solver}
-      onOpenDataModal={() => setDataModalOpen(true)}
+      onOpenDataModal={() =>
+        setDataModalState({ open: true, initialMode: 'priority-brief' })
+      }
       toasts={toasts}
       onDismissToast={dismissToast}
     >
@@ -182,6 +188,9 @@ export default function App() {
             })
           }
           onDeleteResource={deleteResource}
+          onOpenExportCsv={() =>
+            setDataModalState({ open: true, initialMode: 'stock-ledger' })
+          }
         />
       )}
 
@@ -243,11 +252,13 @@ export default function App() {
         }}
       />
 
-      {/* Backup / JSON Export-Import / Reset Modal */}
+      {/* Compact CSV Export / JSON Backup & Reset Modal */}
       <DataTransferModal
-        isOpen={dataModalOpen}
+        isOpen={dataModalState.open}
         state={state}
-        onClose={() => setDataModalOpen(false)}
+        solver={solver}
+        initialExportMode={dataModalState.initialMode}
+        onClose={() => setDataModalState((prev) => ({ ...prev, open: false }))}
         onImportJson={importJsonState}
         onResetSampleData={resetToSeed}
       />
