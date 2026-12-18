@@ -31,9 +31,11 @@ test('priority-brief CSV stays compact by compressing recipes, merging targets, 
   // Compact total data rows should stay well under 50
   assert.ok(result.rowCount < 50, `expected compact CSV (<50 rows), got ${result.rowCount}`);
 
-  // Includes summary Yen budget
+  // Includes summary Yen budget and SEES Current Roster Detail section
   assert.ok(result.csv.includes('# SUMMARY'));
   assert.ok(result.csv.includes('142500,6,3,0,'));
+  assert.ok(result.csv.includes('# SEES CURRENT ROSTER DETAIL'));
+  assert.ok(result.csv.includes('MC,Makoto Yuki,Fool,68,1H Sword,Blessed Blade,Tactical Haori,Strider Boots,Omega Drive,228,94,178,88'));
 
   // Includes compressed recipe & stat deltas on a single line for Armor of Light (MC + Yukari)
   const armorLine = result.csv
@@ -63,6 +65,44 @@ test('priority-brief CSV stays compact by compressing recipes, merging targets, 
     .split('\r\n')
     .find((line) => line.startsWith('Gold Quartz,'));
   assert.equal(goldQuartzOmitted, undefined);
+});
+
+test('roster-detail CSV exports a strict 9-member flat table with full stats, passives, and planned gear', () => {
+  let state = createSeedState();
+  state = toggleReserveGear(state, 'may-balmung').state;
+
+  const result = buildPlannerCsvExport(
+    state,
+    { mode: 'roster-detail', includeUnusedZeroStock: false },
+    undefined,
+    '2026-12-18'
+  );
+
+  assert.equal(result.filename, 'sees-roster-detail-2026-12-18.csv');
+  assert.equal(result.memberCount, 9);
+  assert.equal(result.rowCount, 9);
+  assert.equal(result.materialCount, 0);
+  assert.equal(result.csv.includes('# '), false);
+
+  const lines = result.csv.split('\r\n');
+  assert.equal(lines.length, 10);
+  assert.equal(
+    lines[0],
+    'Member,Full Name,Arcana,Level,Weapon Type,Weapon,Armor,Footwear,Accessory,ATK,ACC,DEF,EV,Active Passives,Planned Gear (Craft / Maybe)'
+  );
+
+  const mcLine = lines.find((l) => l.startsWith('MC,'));
+  assert.ok(mcLine);
+  assert.ok(mcLine.includes('Makoto Yuki,Fool,68,1H Sword,Blessed Blade,Tactical Haori,Strider Boots,Omega Drive,228,94,178,88'));
+  assert.ok(mcLine.includes('Weapon: +2 Mag; Armor: +20 Max HP; Accessory: Apt Pupil (Double Crit Rate)'));
+  assert.ok(mcLine.includes('Balmung (Craft - Reserved)'));
+  assert.ok(mcLine.includes("Lucifer's Blade (Maybe)"));
+
+  const koroLine = lines.find((l) => l.startsWith('Koromaru,'));
+  assert.ok(koroLine?.includes('Koromaru,Koromaru,Strength,65,Knife,Shadow Kunai,Cerberus Coat,N/A,Agni Charm,218,97,182,,'));
+
+  const fuukaLine = lines.find((l) => l.startsWith('Fuuka,'));
+  assert.ok(fuukaLine?.includes('Fuuka,Fuuka Yamagishi,Priestess,66,Navigator,N/A (Navigator),Aegis Silk Jacket,Feather Pumps,Invigorate Ring,,,174,92,'));
 });
 
 test('stock-ledger CSV produces a strict single-header flat table and respects zero-stock toggle', () => {
@@ -102,7 +142,7 @@ test('stock-ledger CSV produces a strict single-header flat table and respects z
   assert.ok(shortVal > 0, 'first row in stock ledger should be a shortage material');
 });
 
-test('full-catalog CSV includes Party Loadouts and unowned Police & Mayoido shop gear while skipping Skip items', () => {
+test('full-catalog CSV includes SEES Current Roster Detail and unowned Police & Mayoido shop gear while skipping Skip items', () => {
   let state = createSeedState();
   // Reserve Balmung and mark Kanesada as Skip for MC
   state = toggleReserveGear(state, 'may-balmung').state;
@@ -116,10 +156,10 @@ test('full-catalog CSV includes Party Loadouts and unowned Police & Mayoido shop
   );
 
   assert.equal(full.filename, 'sees-full-catalog-2026-12-17.csv');
-  assert.ok(full.csv.includes('# PARTY LOADOUTS'));
-  assert.ok(full.csv.includes('MC,68,Blessed Blade,Tactical Haori,Strider Boots,Omega Drive,228,178,88'));
-  assert.ok(full.csv.includes('Koromaru,65,Shadow Kunai,Cerberus Coat,N/A,Agni Charm,218,182,'));
-  assert.ok(full.csv.includes('Fuuka,66,N/A (Navigator),Aegis Silk Jacket,Feather Pumps,Invigorate Ring,,174,92'));
+  assert.ok(full.csv.includes('# SEES CURRENT ROSTER DETAIL'));
+  assert.ok(full.csv.includes('MC,Makoto Yuki,Fool,68,1H Sword,Blessed Blade,Tactical Haori,Strider Boots,Omega Drive,228,94,178,88'));
+  assert.ok(full.csv.includes('Koromaru,Koromaru,Strength,65,Knife,Shadow Kunai,Cerberus Coat,N/A,Agni Charm,218,97,182,,'));
+  assert.ok(full.csv.includes('Fuuka,Fuuka Yamagishi,Priestess,66,Navigator,N/A (Navigator),Aegis Silk Jacket,Feather Pumps,Invigorate Ring,,,174,92,'));
 
   // Reserved Balmung is marked Craft (Reserved)
   const balmungLine = full.csv.split('\r\n').find((line) => line.startsWith('Balmung,'));

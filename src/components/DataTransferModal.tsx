@@ -34,7 +34,13 @@ const EXPORT_MODES: {
     id: 'priority-brief',
     label: 'Priority Brief',
     description:
-      'Compact 1-file brief: Yen budget, planned Craft & Maybe gear with stat deltas + compressed recipes, and active/owned stock with where to get materials.',
+      'Compact 1-file brief: Yen budget, SEES current roster detail, planned Craft & Maybe gear with stat deltas + compressed recipes, and active/owned stock with where to get materials.',
+  },
+  {
+    id: 'roster-detail',
+    label: 'Roster Detail',
+    description:
+      'Pure 9-row flat CSV of your current SEES situation: levels, Arcana, equipped gear, ATK/ACC/DEF/EV, active passives, and planned Craft/Maybe upgrades per member.',
   },
   {
     id: 'stock-ledger',
@@ -44,9 +50,9 @@ const EXPORT_MODES: {
   },
   {
     id: 'full-catalog',
-    label: 'Full Shop + Stock',
+    label: 'Full Catalog',
     description:
-      'Adds SEES party loadouts and all unowned Mayoido & Police shop options so an advisor can also suggest unplanned upgrades.',
+      'Includes SEES current roster detail plus all unowned Mayoido & Police shop options and active stock so an advisor can also suggest unplanned upgrades.',
   },
 ];
 
@@ -217,8 +223,10 @@ export const DataTransferModal: React.FC<DataTransferModalProps> = ({
                 className="font-mono text-[11px] tabular-nums text-[#8FB3D9]"
               >
                 <span className="text-[#00D8FF] font-bold">{csvResult.rowCount} rows</span>
+                {csvResult.memberCount > 0 && ` · ${csvResult.memberCount} members`}
                 {csvResult.gearCount > 0 && ` · ${csvResult.gearCount} gear`}
-                {` · ${csvResult.materialCount} materials · ${formatBytes(csvResult.byteSize)}`}
+                {csvResult.materialCount > 0 && ` · ${csvResult.materialCount} materials`}
+                {` · ${formatBytes(csvResult.byteSize)}`}
               </div>
             </div>
 
@@ -226,7 +234,7 @@ export const DataTransferModal: React.FC<DataTransferModalProps> = ({
             <div
               role="group"
               aria-label="CSV export preset"
-              className="grid grid-cols-1 sm:grid-cols-3 gap-2"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-2"
             >
               {EXPORT_MODES.map((m) => {
                 const active = exportMode === m.id;
@@ -239,7 +247,7 @@ export const DataTransferModal: React.FC<DataTransferModalProps> = ({
                       setExportMode(m.id);
                       setCopiedCsv(false);
                     }}
-                    className={`px-3 py-2 text-left border transition-colors ${
+                    className={`px-3 py-2 text-center border transition-colors whitespace-nowrap ${
                       active
                         ? 'bg-[#15429E] border-[#00D8FF] text-white'
                         : 'bg-[#061022] border-[#1A3564] text-[#8FB3D9] hover:text-white hover:border-[#29B6F6]/70'
@@ -257,26 +265,28 @@ export const DataTransferModal: React.FC<DataTransferModalProps> = ({
               {activeModeMeta.description}
             </p>
 
-            {/* Compact Zero-Stock Filter */}
-            <div className="flex flex-wrap items-center justify-between gap-2 bg-[#061022] border border-[#183160] px-3 py-2">
-              <label className="inline-flex items-center gap-2 text-xs font-semibold text-white cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={includeUnusedZeroStock}
-                  onChange={(e) => {
-                    setIncludeUnusedZeroStock(e.target.checked);
-                    setCopiedCsv(false);
-                  }}
-                  className="w-4 h-4 accent-[#00D8FF]"
-                />
-                <span>Include unused 0-stock materials</span>
-              </label>
-              {!includeUnusedZeroStock && csvResult.omittedZeroStockCount > 0 && (
-                <span className="font-mono text-[11px] text-[#6B8FBC]">
-                  Hiding {csvResult.omittedZeroStockCount} unused 0-stock rows
-                </span>
-              )}
-            </div>
+            {/* Compact Zero-Stock Filter (hidden for Roster Detail) */}
+            {exportMode !== 'roster-detail' && (
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-[#061022] border border-[#183160] px-3 py-2">
+                <label className="inline-flex items-center gap-2 text-xs font-semibold text-white cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={includeUnusedZeroStock}
+                    onChange={(e) => {
+                      setIncludeUnusedZeroStock(e.target.checked);
+                      setCopiedCsv(false);
+                    }}
+                    className="w-4 h-4 accent-[#00D8FF]"
+                  />
+                  <span>Include unused 0-stock materials</span>
+                </label>
+                {!includeUnusedZeroStock && csvResult.omittedZeroStockCount > 0 && (
+                  <span className="font-mono text-[11px] text-[#6B8FBC]">
+                    Hiding {csvResult.omittedZeroStockCount} unused 0-stock rows
+                  </span>
+                )}
+              </div>
+            )}
 
             {exportMode === 'priority-brief' && csvResult.gearCount === 0 && (
               <div className="bg-[#F59E0B]/10 border border-[#F59E0B]/50 px-3 py-2 text-xs text-[#FCD34D]">
@@ -286,7 +296,7 @@ export const DataTransferModal: React.FC<DataTransferModalProps> = ({
                   onClick={() => setExportMode('full-catalog')}
                   className="underline font-bold hover:text-white"
                 >
-                  Full Shop + Stock
+                  Full Catalog
                 </button>{' '}
                 to include all unowned Mayoido &amp; Police shop options.
               </div>

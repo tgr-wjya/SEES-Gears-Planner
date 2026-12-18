@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowRight,
   Check,
+  Download,
   Eye,
   Footprints,
   Shield,
@@ -34,6 +35,7 @@ interface RosterViewProps {
   onInspectGear: (gearId: string) => void;
   onJumpToArmory: (memberId: MemberId, slot: EquipSlot) => void;
   onJumpToTactics: () => void;
+  onOpenExportCsv: () => void;
 }
 
 const SLOTS: EquipSlot[] = ['Weapon', 'Armor', 'Footwear', 'Accessory'];
@@ -74,6 +76,7 @@ export const RosterView: React.FC<RosterViewProps> = ({
   onInspectGear,
   onJumpToArmory,
   onJumpToTactics,
+  onOpenExportCsv,
 }) => {
   const [swapTarget, setSwapTarget] = useState<{
     memberId: MemberId;
@@ -139,39 +142,50 @@ export const RosterView: React.FC<RosterViewProps> = ({
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-6 border-t border-[#1A3564] pt-3 lg:border-t-0 lg:pt-0">
-            <div>
-              <div className="text-[11px] font-medium uppercase tracking-wider text-[#8FB3D9]">
-                Avg Level
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between lg:flex-col lg:items-end border-t border-[#1A3564] pt-3 lg:border-t-0 lg:pt-0 shrink-0">
+            <button
+              type="button"
+              onClick={onOpenExportCsv}
+              className="inline-flex items-center justify-center gap-2 px-3.5 py-2 border border-[#244A8E] bg-[#09152B] hover:border-[#00D8FF] text-white font-display text-base font-bold uppercase tracking-wider transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto lg:self-end"
+            >
+              <Download className="w-4 h-4 text-[#00D8FF]" aria-hidden="true" />
+              <span>Export Roster</span>
+            </button>
+
+            <div className="flex items-center gap-5">
+              <div>
+                <div className="text-[11px] font-medium uppercase tracking-wider text-[#8FB3D9]">
+                  Avg Level
+                </div>
+                <div className="font-mono text-2xl font-bold tabular-nums text-white">
+                  LV.{avgLevel}
+                </div>
               </div>
-              <div className="font-mono text-2xl font-bold tabular-nums text-white">
-                LV.{avgLevel}
+              <div className="h-8 w-px bg-[#1B3A70]" aria-hidden="true" />
+              <div>
+                <div className="text-[11px] font-medium uppercase tracking-wider text-[#8FB3D9]">
+                  Owned Gear
+                </div>
+                <div className="font-mono text-2xl font-bold tabular-nums text-white">
+                  {ownedGearCount}
+                </div>
               </div>
-            </div>
-            <div className="h-8 w-px bg-[#1B3A70]" aria-hidden="true" />
-            <div>
-              <div className="text-[11px] font-medium uppercase tracking-wider text-[#8FB3D9]">
-                Owned Gear
+              <div className="h-8 w-px bg-[#1B3A70]" aria-hidden="true" />
+              <div>
+                <div className="text-[11px] font-medium uppercase tracking-wider text-[#8FB3D9]">
+                  Craft Readiness
+                </div>
+                <button
+                  type="button"
+                  onClick={onJumpToTactics}
+                  className="group mt-0.5 flex items-center gap-1.5 font-mono text-lg font-bold tabular-nums text-[#00D8FF] hover:text-white transition-colors whitespace-nowrap"
+                >
+                  <span>
+                    {solver.totalFitCount}/{solver.totalCraftCandidates} fit
+                  </span>
+                  <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </button>
               </div>
-              <div className="font-mono text-2xl font-bold tabular-nums text-white">
-                {ownedGearCount}
-              </div>
-            </div>
-            <div className="h-8 w-px bg-[#1B3A70]" aria-hidden="true" />
-            <div>
-              <div className="text-[11px] font-medium uppercase tracking-wider text-[#8FB3D9]">
-                Craft Readiness
-              </div>
-              <button
-                type="button"
-                onClick={onJumpToTactics}
-                className="group mt-0.5 flex items-center gap-1.5 font-mono text-lg font-bold tabular-nums text-[#00D8FF] hover:text-white transition-colors"
-              >
-                <span>
-                  {solver.totalFitCount}/{solver.totalCraftCandidates} fit
-                </span>
-                <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
-              </button>
             </div>
           </div>
         </div>

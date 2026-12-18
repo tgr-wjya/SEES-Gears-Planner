@@ -127,6 +127,9 @@ export default function App() {
           onInspectGear={(gearId) => setInspectedGearId(gearId)}
           onJumpToArmory={(memberId, slot) => handleJumpToArmory(memberId, slot)}
           onJumpToTactics={() => setActiveSection('tactics')}
+          onOpenExportCsv={() =>
+            setDataModalState({ open: true, initialMode: 'roster-detail' })
+          }
         />
       )}
 

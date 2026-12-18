@@ -18,7 +18,11 @@ import {
   SeesMember,
 } from './types';
 
-export type CsvExportMode = 'priority-brief' | 'stock-ledger' | 'full-catalog';
+export type CsvExportMode =
+  | 'priority-brief'
+  | 'roster-detail'
+  | 'stock-ledger'
+  | 'full-catalog';
 
 export interface CsvExportOptions {
   mode: CsvExportMode;
@@ -29,6 +33,7 @@ export interface CsvExportResult {
   csv: string;
   filename: string;
   rowCount: number;
+  memberCount: number;
   materialCount: number;
   omittedZeroStockCount: number;
   gearCount: number;
@@ -432,24 +437,76 @@ function buildPriorityGearLines(
   return { lines, gearCount: includedGearIds.size };
 }
 
-function buildPartyLoadoutLines(state: PlannerState): string[] {
+const ROSTER_DETAIL_HEADER = [
+  'Member',
+  'Full Name',
+  'Arcana',
+  'Level',
+  'Weapon Type',
+  'Weapon',
+  'Armor',
+  'Footwear',
+  'Accessory',
+  'ATK',
+  'ACC',
+  'DEF',
+  'EV',
+  'Active Passives',
+  'Planned Gear (Craft / Maybe)',
+];
+
+function buildMemberPlannedSummary(
+  memberId: MemberId,
+  solver: CraftabilitySolverResult
+): string {
+  const entries: string[] = [];
+  for (const cand of solver.craftCandidates) {
+    if (cand.memberIds.includes(memberId)) {
+      const label = cand.isReserved ? 'Craft - Reserved' : 'Craft';
+      entries.push(`${cand.gear.name} (${label})`);
+    }
+  }
+  for (const maybe of solver.maybeCandidates) {
+    if (maybe.memberIds.includes(memberId)) {
+      entries.push(`${maybe.gear.name} (Maybe)`);
+    }
+  }
+  return entries.join('; ');
+}
+
+function buildPartyLoadoutLines(
+  state: PlannerState,
+  solver: CraftabilitySolverResult
+): string[] {
   return state.members.map((member) => {
+    const isNav = member.id === 'fuuka' || Boolean(member.isNavigator);
+    const isKoromaru = member.id === 'koromaru' || member.tags.includes('koromaru');
     const weapon = getMemberEquippedGear(member, 'Weapon', state.gear);
     const armor = getMemberEquippedGear(member, 'Armor', state.gear);
     const footwear = getMemberEquippedGear(member, 'Footwear', state.gear);
     const accessory = getMemberEquippedGear(member, 'Accessory', state.gear);
     const totals = getMemberTotals(member, state.gear);
+    const passives = totals.effects
+      .map((e) => `${e.slot}: ${e.effect}`)
+      .join('; ');
+    const planned = buildMemberPlannedSummary(member.id, solver);
 
     return toCsvLine([
       member.name,
+      member.fullName,
+      member.arcana,
       member.level,
-      member.isNavigator ? 'N/A (Navigator)' : (weapon?.name ?? 'Empty'),
+      member.weaponType,
+      isNav ? 'N/A (Navigator)' : (weapon?.name ?? 'Empty'),
       armor?.name ?? 'Empty',
-      member.tags.includes('koromaru') ? 'N/A' : (footwear?.name ?? 'Empty'),
+      isKoromaru ? 'N/A' : (footwear?.name ?? 'Empty'),
       accessory?.name ?? 'Empty',
       totals.atk ?? '',
+      totals.acc ?? '',
       totals.def,
       totals.ev ?? '',
+      passives,
+      planned,
     ]);
   });
 }
@@ -462,6 +519,25 @@ export function buildPlannerCsvExport(
 ): CsvExportResult {
   const solver = existingSolver ?? solveCraftability(state);
   const resourceNameById = new Map(state.resources.map((r) => [r.id, r.name]));
+
+  if (options.mode === 'roster-detail') {
+    const lines = [
+      toCsvLine(ROSTER_DETAIL_HEADER),
+      ...buildPartyLoadoutLines(state, solver),
+    ];
+    const csv = lines.join('\r\n');
+    return {
+      csv,
+      filename: `sees-roster-detail-${dateStamp}.csv`,
+      rowCount: state.members.length,
+      memberCount: state.members.length,
+      materialCount: 0,
+      omittedZeroStockCount: 0,
+      gearCount: 0,
+      byteSize: new TextEncoder().encode(csv).length,
+    };
+  }
+
   const usageMap = buildMaterialUsageMap(state, solver);
   const { included: materials, omittedCount } = buildSortedMaterialRows(
     state,
@@ -499,6 +575,7 @@ export function buildPlannerCsvExport(
       csv,
       filename: `sees-stock-ledger-${dateStamp}.csv`,
       rowCount: materials.length,
+      memberCount: 0,
       materialCount: materials.length,
       omittedZeroStockCount: omittedCount,
       gearCount: 0,
@@ -534,27 +611,13 @@ export function buildPlannerCsvExport(
     ])
   );
 
-  // Optional Section: Party Loadouts (included in full-catalog mode for full context)
-  if (includeUnownedShop) {
-    lines.push('');
-    lines.push('# PARTY LOADOUTS');
-    lines.push(
-      toCsvLine([
-        'Member',
-        'Level',
-        'Weapon',
-        'Armor',
-        'Footwear',
-        'Accessory',
-        'ATK',
-        'DEF',
-        'EV',
-      ])
-    );
-    lines.push(...buildPartyLoadoutLines(state));
-  }
+  // Section 2: Current SEES Roster Detail (always included in brief & full catalog)
+  lines.push('');
+  lines.push('# SEES CURRENT ROSTER DETAIL');
+  lines.push(toCsvLine(ROSTER_DETAIL_HEADER));
+  lines.push(...buildPartyLoadoutLines(state, solver));
 
-  // Section 2: Priority / Candidate Gear
+  // Section 3: Priority / Candidate Gear
   lines.push('');
   lines.push(
     includeUnownedShop
@@ -577,7 +640,7 @@ export function buildPlannerCsvExport(
   );
   lines.push(...gearBlock.lines);
 
-  // Section 3: Material Stock & Where to Get Them
+  // Section 4: Material Stock & Where to Get Them
   lines.push('');
   lines.push('# MATERIAL STOCK & HOW TO GET');
   lines.push(
@@ -599,8 +662,7 @@ export function buildPlannerCsvExport(
   }
 
   const csv = lines.join('\r\n');
-  const dataRows =
-    1 + (includeUnownedShop ? state.members.length : 0) + gearCount + materials.length;
+  const dataRows = 1 + state.members.length + gearCount + materials.length;
 
   return {
     csv,
@@ -609,6 +671,7 @@ export function buildPlannerCsvExport(
         ? `sees-full-catalog-${dateStamp}.csv`
         : `sees-priority-brief-${dateStamp}.csv`,
     rowCount: dataRows,
+    memberCount: state.members.length,
     materialCount: materials.length,
     omittedZeroStockCount: omittedCount,
     gearCount,
