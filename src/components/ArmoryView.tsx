@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo } from 'react';
 import {
   CheckCircle2,
   Plus,
@@ -28,12 +28,39 @@ import {
   RestrictionTag,
 } from '../domain/types';
 
+export type ArmorySortMode = 'name' | 'stat-desc' | 'delta-desc' | 'price-asc';
+
+export interface ArmoryViewState {
+  activeShop: GearSource;
+  compareMemberId: MemberId | null;
+  searchQuery: string;
+  slotFilter: EquipSlot | 'all';
+  memberFilter: MemberId | 'all';
+  restrictionFilter: RestrictionTag | 'all';
+  baseModelFilter: string;
+  craftableOnly: boolean;
+  affordableOnly: boolean;
+  sortMode: ArmorySortMode;
+}
+
+export const DEFAULT_ARMORY_VIEW_STATE: ArmoryViewState = {
+  activeShop: 'Mayoido Antiques',
+  compareMemberId: 'mc',
+  searchQuery: '',
+  slotFilter: 'all',
+  memberFilter: 'all',
+  restrictionFilter: 'all',
+  baseModelFilter: 'all',
+  craftableOnly: false,
+  affordableOnly: false,
+  sortMode: 'stat-desc',
+};
+
 interface ArmoryViewProps {
   state: PlannerState;
   solver: CraftabilitySolverResult;
-  initialMemberFilter?: MemberId | 'all';
-  initialSlotFilter?: EquipSlot | 'all';
-  onClearInitialFilters?: () => void;
+  viewState: ArmoryViewState;
+  onUpdateViewState: (updater: (prev: ArmoryViewState) => ArmoryViewState) => void;
   onInspectGear: (gearId: string) => void;
   onOpenAddGear: (defaultSource: GearSource) => void;
 }
@@ -55,8 +82,6 @@ const RESTRICTIONS: RestrictionTag[] = [
   'Koromaru Only',
 ];
 
-type SortMode = 'name' | 'stat-desc' | 'delta-desc' | 'price-asc';
-
 function getPrimaryStatValue(gear: GearItem): number {
   if (gear.slot === 'Weapon') return gear.atk ?? 0;
   if (gear.slot === 'Armor') return gear.def ?? 0;
@@ -77,24 +102,27 @@ function getEligibilityLabel(gear: GearItem, state: PlannerState): string {
 export const ArmoryView: React.FC<ArmoryViewProps> = ({
   state,
   solver,
-  initialMemberFilter = 'all',
-  initialSlotFilter = 'all',
-  onClearInitialFilters,
+  viewState,
+  onUpdateViewState,
   onInspectGear,
   onOpenAddGear,
 }) => {
-  const [activeShop, setActiveShop] = useState<GearSource>('Mayoido Antiques');
-  const [compareMemberId, setCompareMemberId] = useState<MemberId | null>(
-    initialMemberFilter !== 'all' ? initialMemberFilter : 'mc'
-  );
-  const [searchQuery, setSearchQuery] = useState('');
-  const [slotFilter, setSlotFilter] = useState<EquipSlot | 'all'>(initialSlotFilter);
-  const [memberFilter, setMemberFilter] = useState<MemberId | 'all'>(initialMemberFilter);
-  const [restrictionFilter, setRestrictionFilter] = useState<RestrictionTag | 'all'>('all');
-  const [baseModelFilter, setBaseModelFilter] = useState<string>('all');
-  const [craftableOnly, setCraftableOnly] = useState(false);
-  const [affordableOnly, setAffordableOnly] = useState(false);
-  const [sortMode, setSortMode] = useState<SortMode>('stat-desc');
+  const {
+    activeShop,
+    compareMemberId,
+    searchQuery,
+    slotFilter,
+    memberFilter,
+    restrictionFilter,
+    baseModelFilter,
+    craftableOnly,
+    affordableOnly,
+    sortMode,
+  } = viewState;
+
+  const patchViewState = (patch: Partial<ArmoryViewState>) => {
+    onUpdateViewState((prev) => ({ ...prev, ...patch }));
+  };
 
   const compareMember = useMemo(
     () =>
@@ -240,14 +268,15 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
     (activeShop === 'Tatsumi Police Station' && affordableOnly);
 
   const resetFilters = () => {
-    setSearchQuery('');
-    setSlotFilter('all');
-    setMemberFilter('all');
-    setRestrictionFilter('all');
-    setBaseModelFilter('all');
-    setCraftableOnly(false);
-    setAffordableOnly(false);
-    onClearInitialFilters?.();
+    patchViewState({
+      searchQuery: '',
+      slotFilter: 'all',
+      memberFilter: 'all',
+      restrictionFilter: 'all',
+      baseModelFilter: 'all',
+      craftableOnly: false,
+      affordableOnly: false,
+    });
   };
 
   return (
@@ -289,15 +318,20 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
                 role="tab"
                 aria-selected={isActive}
                 onClick={() => {
-                  setActiveShop(shop);
-                  if (shop !== 'Mayoido Antiques') {
-                    setBaseModelFilter('all');
-                    setCraftableOnly(false);
-                  }
-                  if (shop !== 'Tatsumi Police Station') {
-                    setAffordableOnly(false);
-                    if (sortMode === 'price-asc') setSortMode('stat-desc');
-                  }
+                  onUpdateViewState((prev) => ({
+                    ...prev,
+                    activeShop: shop,
+                    baseModelFilter:
+                      shop !== 'Mayoido Antiques' ? 'all' : prev.baseModelFilter,
+                    craftableOnly:
+                      shop !== 'Mayoido Antiques' ? false : prev.craftableOnly,
+                    affordableOnly:
+                      shop !== 'Tatsumi Police Station' ? false : prev.affordableOnly,
+                    sortMode:
+                      shop !== 'Tatsumi Police Station' && prev.sortMode === 'price-asc'
+                        ? 'stat-desc'
+                        : prev.sortMode,
+                  }));
                 }}
                 className={`px-4 py-2 text-xs sm:text-sm font-bold tracking-wide transition-colors whitespace-nowrap shrink-0 border ${
                   isActive
@@ -331,7 +365,9 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
                   type="checkbox"
                   checked={memberFilter === compareMember.id}
                   onChange={(e) =>
-                    setMemberFilter(e.target.checked ? compareMember.id : 'all')
+                    patchViewState({
+                      memberFilter: e.target.checked ? compareMember.id : 'all',
+                    })
                   }
                   className="w-3.5 h-3.5 accent-[#00D8FF]"
                 />
@@ -343,10 +379,9 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
-              onClick={() => {
-                setCompareMemberId(null);
-                setMemberFilter('all');
-              }}
+              onClick={() =>
+                patchViewState({ compareMemberId: null, memberFilter: 'all' })
+              }
               aria-pressed={compareMemberId === null}
               className={`px-2.5 py-1.5 text-xs font-bold border whitespace-nowrap ${
                 compareMemberId === null
@@ -362,12 +397,13 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
                 <button
                   key={m.id}
                   type="button"
-                  onClick={() => {
-                    setCompareMemberId(m.id);
-                    if (memberFilter !== 'all') {
-                      setMemberFilter(m.id);
-                    }
-                  }}
+                  onClick={() =>
+                    onUpdateViewState((prev) => ({
+                      ...prev,
+                      compareMemberId: m.id,
+                      memberFilter: prev.memberFilter !== 'all' ? m.id : prev.memberFilter,
+                    }))
+                  }
                   aria-pressed={active}
                   className={`px-2.5 py-1.5 text-xs font-bold tracking-wide border whitespace-nowrap ${
                     active
@@ -398,7 +434,7 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
             <input
               type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => patchViewState({ searchQuery: e.target.value })}
               placeholder="Search name, effect, or material..."
               aria-label="Search gear by name, effect, or material"
               className="w-full bg-[#050B18] border border-[#1D3A6E] pl-9 pr-3 py-2 text-xs sm:text-sm text-white placeholder-[#5B7BA8] focus:border-[#00D8FF]"
@@ -411,10 +447,14 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
             value={slotFilter}
             onChange={(e) => {
               const nextSlot = e.target.value as EquipSlot | 'all';
-              setSlotFilter(nextSlot);
-              if (nextSlot === 'Footwear' && restrictionFilter === 'Koromaru Only') {
-                setRestrictionFilter('all');
-              }
+              onUpdateViewState((prev) => ({
+                ...prev,
+                slotFilter: nextSlot,
+                restrictionFilter:
+                  nextSlot === 'Footwear' && prev.restrictionFilter === 'Koromaru Only'
+                    ? 'all'
+                    : prev.restrictionFilter,
+              }));
             }}
             className="bg-[#050B18] border border-[#1D3A6E] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#00D8FF]"
           >
@@ -430,7 +470,9 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
           <select
             aria-label="Filter by eligible member"
             value={memberFilter}
-            onChange={(e) => setMemberFilter(e.target.value as MemberId | 'all')}
+            onChange={(e) =>
+              patchViewState({ memberFilter: e.target.value as MemberId | 'all' })
+            }
             className="bg-[#050B18] border border-[#1D3A6E] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#00D8FF]"
           >
             <option value="all">All Members</option>
@@ -450,7 +492,9 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
                 : restrictionFilter
             }
             onChange={(e) =>
-              setRestrictionFilter(e.target.value as RestrictionTag | 'all')
+              patchViewState({
+                restrictionFilter: e.target.value as RestrictionTag | 'all',
+              })
             }
             className="bg-[#050B18] border border-[#1D3A6E] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#00D8FF]"
           >
@@ -468,7 +512,9 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
           <select
             aria-label="Sort gear catalog"
             value={sortMode}
-            onChange={(e) => setSortMode(e.target.value as SortMode)}
+            onChange={(e) =>
+              patchViewState({ sortMode: e.target.value as ArmorySortMode })
+            }
             className="bg-[#050B18] border border-[#1D3A6E] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#00D8FF]"
           >
             <option value="stat-desc">Sort: Primary Stat</option>
@@ -490,7 +536,7 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
                 <select
                   aria-label="Filter by base model"
                   value={baseModelFilter}
-                  onChange={(e) => setBaseModelFilter(e.target.value)}
+                  onChange={(e) => patchViewState({ baseModelFilter: e.target.value })}
                   className="bg-[#050B18] border border-[#1D3A6E] px-3 py-2 text-xs sm:text-sm text-white focus:border-[#00D8FF]"
                 >
                   <option value="all">All Base Models</option>
@@ -505,7 +551,7 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
                   <input
                     type="checkbox"
                     checked={craftableOnly}
-                    onChange={(e) => setCraftableOnly(e.target.checked)}
+                    onChange={(e) => patchViewState({ craftableOnly: e.target.checked })}
                     className="w-4 h-4 accent-[#00D8FF]"
                   />
                   <span>Craftable now (Free stock)</span>
@@ -518,7 +564,7 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
                 <input
                   type="checkbox"
                   checked={affordableOnly}
-                  onChange={(e) => setAffordableOnly(e.target.checked)}
+                  onChange={(e) => patchViewState({ affordableOnly: e.target.checked })}
                   className="w-4 h-4 accent-[#00D8FF]"
                 />
                 <span>Affordable now ({formatYen(state.yen)})</span>
@@ -579,14 +625,15 @@ export const ArmoryView: React.FC<ArmoryViewProps> = ({
                 conflictingFilterLabels.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setSearchQuery('');
-                      setSlotFilter('all');
-                      setMemberFilter('all');
-                      setRestrictionFilter('all');
-                      setCraftableOnly(false);
-                      onClearInitialFilters?.();
-                    }}
+                    onClick={() =>
+                      patchViewState({
+                        searchQuery: '',
+                        slotFilter: 'all',
+                        memberFilter: 'all',
+                        restrictionFilter: 'all',
+                        craftableOnly: false,
+                      })
+                    }
                     className="px-4 py-2 text-xs font-bold uppercase tracking-wider bg-[#15429E] border border-[#00D8FF] text-white hover:bg-[#1E56C6] transition-colors"
                   >
                     Show {selectedBaseModelName} Gear ({baseModelOnlyMatchesCount})

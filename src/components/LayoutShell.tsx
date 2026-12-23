@@ -168,7 +168,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
       {/* Main Content Area + Top Command Bar */}
       <div className="flex-1 flex flex-col min-w-0">
         {/* Top Command Bar */}
-        <header className="sticky top-0 z-30 h-14 bg-[#071124]/95 backdrop-blur-md border-b border-[#16305E] px-4 sm:px-6 flex items-center justify-between gap-4">
+        <header className="sticky top-0 z-30 h-14 bg-[#071124] border-b border-[#16305E] px-4 sm:px-6 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <span className="lg:hidden font-display text-xl font-extrabold uppercase tracking-wider text-white whitespace-nowrap shrink-0">
               SEES Planner
@@ -214,7 +214,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
         </header>
 
         {/* Active View Canvas */}
-        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 py-5 sm:py-6 pb-20 lg:pb-10">
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-4 sm:px-6 pt-5 sm:pt-6 pb-24 lg:pb-10">
           {children}
         </main>
       </div>
@@ -222,7 +222,7 @@ export const LayoutShell: React.FC<LayoutShellProps> = ({
       {/* Mobile Bottom Tactical Navigation Bar */}
       <nav
         aria-label="Mobile navigation"
-        className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[#071124]/98 border-t border-[#1A3564] grid grid-cols-4"
+        className="lg:hidden fixed bottom-0 inset-x-0 z-30 h-14 bg-[#071124] border-t border-[#1A3564] grid grid-cols-4"
       >
         {NAV_ITEMS.map((item) => {
           const active = activeSection === item.id;

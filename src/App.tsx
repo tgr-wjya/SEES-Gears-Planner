@@ -1,5 +1,9 @@
-import { useState } from 'react';
-import { ArmoryView } from './components/ArmoryView';
+import { useRef, useState } from 'react';
+import {
+  ArmoryView,
+  ArmoryViewState,
+  DEFAULT_ARMORY_VIEW_STATE,
+} from './components/ArmoryView';
 import { DataTransferModal } from './components/DataTransferModal';
 import { GearDetailDrawer } from './components/GearDetailDrawer';
 import { GearFormModal } from './components/GearFormModal';
@@ -49,12 +53,11 @@ export default function App() {
   const [activeSection, setActiveSection] = useState<NavSection>('roster');
   const [inspectedGearId, setInspectedGearId] = useState<string | null>(null);
 
-  // Cross-view drilldown states
-  const [armoryPreset, setArmoryPreset] = useState<{
-    member: MemberId | 'all';
-    slot: EquipSlot | 'all';
-    key: number;
-  }>({ member: 'all', slot: 'all', key: 0 });
+  // Persistent Armory view state (survives tab switches)
+  const [armoryViewState, setArmoryViewState] = useState<ArmoryViewState>(
+    DEFAULT_ARMORY_VIEW_STATE
+  );
+  const armoryScrollYRef = useRef(0);
   const [highlightedResourceId, setHighlightedResourceId] = useState<string | null>(null);
 
   // Modals
@@ -80,28 +83,41 @@ export default function App() {
     : null;
 
   const handleJumpToArmory = (memberId?: MemberId, slot?: EquipSlot) => {
-    setArmoryPreset((prev) => ({
-      member: memberId ?? 'all',
-      slot: slot ?? 'all',
-      key: prev.key + 1,
-    }));
+    if (memberId !== undefined || slot !== undefined) {
+      setArmoryViewState((prev) => ({
+        ...prev,
+        memberFilter: memberId ?? 'all',
+        slotFilter: slot ?? 'all',
+        compareMemberId: memberId ?? prev.compareMemberId,
+      }));
+      armoryScrollYRef.current = 0;
+      setActiveSection('armory');
+      window.requestAnimationFrame(() => window.scrollTo(0, 0));
+      return;
+    }
+    const savedY = armoryScrollYRef.current;
     setActiveSection('armory');
+    window.requestAnimationFrame(() => window.scrollTo(0, savedY));
   };
 
   const handleJumpToStock = (resourceId: string) => {
+    if (activeSection === 'armory') {
+      armoryScrollYRef.current = window.scrollY;
+    }
     setHighlightedResourceId(resourceId);
     setActiveSection('stock');
   };
 
   const handleSelectSection = (section: NavSection) => {
-    if (section === 'armory') {
-      setArmoryPreset((prev) => ({
-        member: 'all',
-        slot: 'all',
-        key: prev.key + 1,
-      }));
+    if (section === activeSection) return;
+    if (activeSection === 'armory') {
+      armoryScrollYRef.current = window.scrollY;
     }
     setActiveSection(section);
+    if (section === 'armory') {
+      const savedY = armoryScrollYRef.current;
+      window.requestAnimationFrame(() => window.scrollTo(0, savedY));
+    }
   };
 
   return (
@@ -135,14 +151,10 @@ export default function App() {
 
       {activeSection === 'armory' && (
         <ArmoryView
-          key={armoryPreset.key}
           state={state}
           solver={solver}
-          initialMemberFilter={armoryPreset.member}
-          initialSlotFilter={armoryPreset.slot}
-          onClearInitialFilters={() =>
-            setArmoryPreset({ member: 'all', slot: 'all', key: armoryPreset.key })
-          }
+          viewState={armoryViewState}
+          onUpdateViewState={setArmoryViewState}
           onInspectGear={(gearId) => setInspectedGearId(gearId)}
           onOpenAddGear={(defaultSource) =>
             setGearModalState({
